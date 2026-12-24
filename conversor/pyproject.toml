@@ -1,0 +1,21 @@
+[project]
+name = "partitura-conversor"
+version = "0.1.0"
+description = "Convierte un PDF en una partitura digital con letra y acordes"
+license = "AGPL-3.0-only"
+requires-python = ">=3.11,<3.16"
+dependencies = ["numpy>=2.4.2,<3", "pypdfium2>=4,<6", "pillow>=12.1.1,<14"]
+
+[project.optional-dependencies]
+notas = ["homr[cpu]==1.0.0"]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["partitura_conversor"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

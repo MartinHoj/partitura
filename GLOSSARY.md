@@ -1,0 +1,37 @@
+# Partitura
+
+App para leer, anotar y transponer partituras de canto en una tablet.
+
+## Language
+
+**Obra**:
+Una canción o pieza de la biblioteca del cantante. Reúne su PDF original, su partitura digital y sus anotaciones.
+_Avoid_: Canción, archivo, documento
+
+**PDF original**:
+El archivo tal como lo entregó el profesor o director. Nunca se modifica.
+_Avoid_: Partitura (a secas), escaneo
+
+**Partitura digital**:
+La música de una obra expresada como notas, letra y acordes, no como dibujo. Es lo único que se puede transponer.
+_Avoid_: MusicXML, partitura convertida
+
+**Conversión**:
+El paso de un PDF original a una partitura digital. Puede contener errores y se revisa.
+_Avoid_: Escaneo, importación
+
+**Parte**:
+Una línea o instrumento de la partitura digital que se puede mover u ocultar por separado, como la voz o el piano.
+_Avoid_: Pista, pentagrama, instrumento
+
+**Transposición**:
+Un desplazamiento de altura, en semitonos u octavas, aplicado a toda la obra o a una sola parte. Es una forma de ver la partitura digital y no altera sus notas guardadas.
+_Avoid_: Cambio de tono, modulación
+
+**Anotación**:
+Una marca del cantante sobre una obra: resaltado, trazo, texto o símbolo musical.
+_Avoid_: Nota (se confunde con la nota musical), comentario
+
+**Ancla**:
+El lugar al que pertenece una anotación. En la partitura digital es un compás o una nota; en el PDF original, un punto de la página.
+_Avoid_: Posición, coordenada

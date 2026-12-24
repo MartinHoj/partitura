@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.martinhoj.partitura",
+  "appName": "Partitura",
+  "webDir": "dist",
+  "backgroundColor": "#f6f4ee",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+.env*
+.vercel/
+.neon
+.DS_Store
+*.apk
+local.properties
+
+# Las partituras reales tienen derechos de autor: nunca se suben.
+/partituras/
+*.pdf
+*.mxl
+*.musicxml
+!app/public/ejemplos/*.musicxml
+.claude/
