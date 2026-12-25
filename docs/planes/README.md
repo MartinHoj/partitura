@@ -5,7 +5,7 @@ Un plan por cada función nueva posible. Las terminadas llevan ✓. Todas entran
 | | Función | Tamaño | Necesita antes |
 |---|---|---|---|
 | 1 ✓ | [Abrir desde WhatsApp o el correo](01-abrir-desde-otras-apps.md) | Chico a mediano | |
-| 2 ✓ | [Listas para ensayos y conciertos](02-listas.md) | Mediano a grande | Publicar en Neon |
+| 2 ✓ | [Listas para ensayos y conciertos](02-listas.md) | Mediano a grande | |
 | 3 ✓ | [Repetir un tramo](03-repetir-un-tramo.md) | Mediano | |
 | 4 ✓ | [Dar la nota](04-dar-la-nota.md) | Chico | |
 | 5 ✓ | [Recortar los márgenes](05-recortar-margenes.md) | Chico a mediano | |

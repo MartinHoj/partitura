@@ -1,6 +1,6 @@
 # 2. Listas para ensayos y conciertos
 
-**Hecho.** Falta publicar el servidor en Neon: hasta entonces, las listas quedan solo en cada tablet y las obras se copian como siempre.
+**Hecho**, con el servidor publicado en Neon: las listas se copian en línea junto con las obras.
 
 **Tamaño:** mediano a grande · **Depende de:** publicar un cambio en Neon · **Lo usa después:** el plan 9
 
