@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Trabajando } from './Cargando'
 import { guardarCopia, recuperarCopia, type Recuperado } from './copia'
 import { explicar } from './errores'
 import { crearSalida, type Guardado } from './salida'
@@ -113,7 +114,7 @@ export function Copias({ hayObras, alCerrar }: { hayObras: boolean; alCerrar: ()
             <input type="file" disabled={!!ocupada} onChange={(e) => { void recuperar(e.target.files?.[0]); e.target.value = '' }} />
           </label>
         </div>
-        {(ocupada ?? aviso) && <p role="status">{ocupada ?? aviso}</p>}
+        {ocupada ? <Trabajando>{ocupada}</Trabajando> : aviso && <p role="status">{aviso}</p>}
         {guardado?.compartir && <div className="fila"><button className="principal" onClick={() => void intentar('Abriendo…', guardado.compartir!)}>Enviar a otro lugar</button></div>}
         {error && <p role="alert">{error}</p>}
         <div className="fila">

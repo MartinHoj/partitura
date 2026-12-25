@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { leerCajas, masCercana, type Caja } from './anclas'
+import { Cargando } from './Cargando'
 import { DarLaNota } from './DarLaNota'
 import { Hoja, type Anotar } from './Hoja'
 import { abrir, buscarPagina, dibujar } from './motor'
@@ -163,7 +164,7 @@ export function LectorDigital({ musicxml, dudosos, senalado, tramo, alTocarCompa
   const comun = { ...anotar, dudosos, senalado, tramo }
   return (
     <main ref={zona} onClick={tocar}>
-      {!hoja && <p>Abriendo…</p>}
+      {!hoja && <Cargando texto="Abriendo…" />}
       {hoja && <Pagina svg={hoja.svg} numeros={numeros} alUbicar={ubicar} anotar={comun} pintadas={pintadas} />}
       {/* La que sigue se dibuja antes de mostrarla: hay que medirla para saber dónde cortar. */}
       {media && hoja && siguiente?.pagina === hoja.pagina + 1 && (

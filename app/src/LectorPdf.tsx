@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Caja } from './anclas'
+import { Cargando } from './Cargando'
 import { DarLaNota } from './DarLaNota'
 import { Hoja, type Anotar } from './Hoja'
 import { medirLamina, type MedidaDeLamina } from './lamina'
@@ -162,7 +163,7 @@ export function LectorPdf({ contenido, lectura, alLeer, alFallar, alCronometrar,
   return (
     <div className="marco">
       <main ref={zona} className={media ? 'rollo desdeArriba' : 'rollo'} onClick={(e) => anotar.herramienta === 'leer' && pasar(ladoTocado(e))}>
-        {!lamina && <p>Abriendo…</p>}
+        {!lamina && <Cargando texto="Abriendo…" />}
         {lamina && <Pagina lamina={lamina} anotar={anotar} />}
         {aMedias && (
           <div className="arriba" style={{ height: corte.corte }}>

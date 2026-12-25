@@ -2,6 +2,7 @@ import { App as Nativa } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useState } from 'react'
 import { Biblioteca } from './Biblioteca'
+import { Latido } from './Cargando'
 import { Lector } from './Lector'
 import { PaginaDeLista } from './PaginaDeLista'
 import { alRecibir, cuandoNoHayCuadros, type Recibido } from './recibidos'
@@ -79,17 +80,17 @@ export function App() {
         />
       ) : lista ? <PaginaDeLista key={lista} id={lista} venia={leida} alAbrir={(obra) => ir({ lista, obra }, 'principio')} alVolver={() => history.back()} />
         : <Biblioteca enListas={!!lugar.enListas} alCambiar={(enListas) => ir({ enListas }, undefined, 'replaceState')} alAbrirLista={(l) => { setLeida(undefined); ir({ lista: l }) }} alAbrir={(obra) => ir({ obra })} recibido={recibidos[0]} alTomar={() => setRecibidos((rs) => rs.slice(1))} />}
-      {recibiendo ? <Espera key="recibiendo" texto="Recibiendo…" /> : llego && <Espera soloConCuadro texto="Llegó una partitura. Se abre cuando cierres este cuadro." />}
+      {recibiendo ? <Espera key="recibiendo" texto="Recibiendo…" trabajando /> : llego && <Espera soloConCuadro texto="Llegó una partitura. Se abre cuando cierres este cuadro." />}
     </>
   )
 }
 
 /** Avisa, por encima de todo, si lo que llegó de otra app no se abre enseguida. */
-function Espera({ texto, soloConCuadro }: { texto: string; soloConCuadro?: boolean }) {
+function Espera({ texto, soloConCuadro, trabajando }: { texto: string; soloConCuadro?: boolean; trabajando?: boolean }) {
   const [visible, setVisible] = useState(false)
   useEffect(() => {
     const reloj = setTimeout(() => setVisible(!soloConCuadro || !!document.querySelector('dialog[open]')), 400)
     return () => clearTimeout(reloj)
   }, [])
-  return visible && <p className="espera" role="status" popover="manual" ref={(e) => e?.showPopover?.()}>{texto}</p>
+  return visible && <p className="espera" role="status" popover="manual" ref={(e) => e?.showPopover?.()}>{trabajando && <Latido />}{texto}</p>
 }

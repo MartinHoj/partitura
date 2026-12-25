@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { analizarVoz } from './analizarVoz'
+import { Trabajando } from './Cargando'
 import { describir, peores, type Resumen } from './comparar'
 import { ElegirParte } from './DarLaNota'
 import * as datos from './datos'
@@ -66,7 +67,7 @@ export function ResumenDeAfinacion({ musicxml, musica, grabacion, lectura, alLee
   return (
     <div className="globo resumen" hidden={hidden}>
       {!id && <p>Elegí cuál es tu parte para comparar lo que cantaste.</p>}
-      {id && !resumen && !error && <p role="status">Comparando con la partitura… {Math.round(avance * 100)} %</p>}
+      {id && !resumen && !error && <Trabajando>Comparando con la partitura… {Math.round(avance * 100)} %</Trabajando>}
       {error && <p role="alert">No se pudo leer la grabación.</p>}
       {resumen && <p role="status">{resumir(resumen)}</p>}
       {resumen && resumen.oidas > 0 && !resumen.noSeParece && grabacion.porDonde !== 'cable' && grabacion.porDonde !== 'bluetooth' && <p className="consejo">Sin auriculares, el micrófono también oye la música: el resultado puede no ser el de tu voz.</p>}

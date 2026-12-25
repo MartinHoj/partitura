@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Trabajando } from './Cargando'
 import * as datos from './datos'
 import { versionesDe, type Lista, type Obra, type Version } from './datos'
 import { explicar } from './errores'
@@ -116,7 +117,7 @@ export function Compartir({ obra, lista, alCerrar }: Props) {
             {opcion('Sin anotaciones', !conMarcas[como], () => setConMarcas({ ...conMarcas, [como]: false }))}
           </div>
         )}
-        {(ocupada ?? guardado) && <p role="status">{ocupada ?? (guardado!.lugar ? `Quedó en ${guardado!.lugar}.` : 'El PDF está listo para enviar.')}</p>}
+        {ocupada ? <Trabajando>{ocupada}</Trabajando> : guardado && <p role="status">{guardado.lugar ? `Quedó en ${guardado.lugar}.` : 'El PDF está listo para enviar.'}</p>}
         {error && <p role="alert">{error}</p>}
         <div className="fila">
           <span className="espacio" />

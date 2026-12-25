@@ -5,6 +5,7 @@ import { AvisoDeConversion, PedidoDeConversion } from './AvisosDeConversion'
 import { leerAspecto } from './aspecto'
 import { Ayuda } from './Ayuda'
 import { Grabando, OirGrabacion } from './BarraDeGrabacion'
+import { Cargando } from './Cargando'
 import { useConversion } from './conversion'
 import { compasesDudosos } from './corregir'
 import { Corrector } from './Corrector'
@@ -92,8 +93,8 @@ export function Lector({ id, ...props }: PropsLector) {
   if (obra) return <Atril obra={obra} setObra={setObra} marcas={marcas} setMarcas={setMarcas} {...props} />
   return (
     <div className="app">
-      <header><button onClick={props.alVolver}>Volver</button></header>
-      {error ? <p role="alert">{error}</p> : <p>Abriendo…</p>}
+      <header><div className="fila"><button aria-label="Volver" onClick={props.alVolver}>←</button></div></header>
+      {error ? <p role="alert">{error}</p> : <Cargando texto="Abriendo…" />}
     </div>
   )
 }

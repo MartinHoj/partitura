@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Latido } from './Cargando'
 import { convertir, detener, minutosEstimados, olvidar, useConversion, type Estado } from './conversion'
 import * as datos from './datos'
 import type { Obra } from './datos'
@@ -27,6 +28,7 @@ export function AvisoDeConversion({ obra, alVer, alReintentar }: { obra: Obra; a
   const cerrar = () => olvidar(obra.id)
   return (
     <div className="aviso" role={estado.paso === 'falla' ? 'alert' : 'status'}>
+      {(estado.paso === 'preparando' || estado.paso === 'convirtiendo') && <Latido />}
       <p>
         {estado.paso === 'falla' ? estado.mensaje : `${resumir(estado)}${estado.paso === 'lista' ? '.' : ''}`}
         {estado.paso === 'lista' && estado.salteadas.length > 0 && ` No se pudo leer ${nombrarPaginas(estado.salteadas)}: seguí con el PDF ahí.`}

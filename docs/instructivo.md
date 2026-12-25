@@ -21,6 +21,7 @@ La app no está en Google Play: se instala con un archivo llamado `Partitura.apk
 2. La primera vez, Android pregunta si puede instalar apps de ese origen. Tocá **Configuración**, activá el permiso y volvé atrás.
 3. Si avisa que las apps desconocidas pueden ser un riesgo, tocá **Continuar**, y después **Instalar**.
 4. Google Play Protect puede decir que no conoce la app, porque no está en la tienda. Podés dejar que la escanee, o tocar **Más detalles** e instalarla sin escanear.
+5. Para abrirla, buscá **Partitura** entre las apps. Su ícono es un corazón armado con una clave de sol y una de fa.
 
 Para actualizarla, instalá el archivo nuevo encima. Las obras y las anotaciones quedan como estaban. No desinstales la app antes, porque eso borra lo guardado en la tablet.
 

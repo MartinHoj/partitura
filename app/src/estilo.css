@@ -121,7 +121,8 @@ input[type='search'], form input:not([type='file']), .datosDeLista input {
 dialog { width: min(440px, calc(100vw - 32px)); padding: 18px; border: 0; border-radius: 12px; color: inherit; background: var(--ventana); }
 dialog:focus { outline: none; }
 dialog::backdrop { background: var(--velo); }
-.espera { inset: auto 0 24px; width: fit-content; max-width: calc(100vw - 32px); margin: 0 auto; padding: 12px 16px; border: 0; border-radius: 12px; color: #fff; background: var(--principal); }
+.espera { inset: auto 0 24px; align-items: center; gap: 10px; width: fit-content; max-width: calc(100vw - 32px); margin: 0 auto; padding: 12px 16px; border: 0; border-radius: 12px; color: #fff; background: var(--principal); }
+.espera:popover-open { display: flex; }
 form, .confirmar { display: grid; gap: 14px; }
 .confirmar section { display: contents; }
 h2 { margin: 0; font-size: 18px; }
@@ -154,6 +155,34 @@ form input:not([type='file']) { font-size: 16px; }
 .instructivo table { width: 100%; border-collapse: collapse; }
 .instructivo th, .instructivo td { padding: 9px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--linea); }
 .instructivo th { background: var(--info); }
+
+/* Mientras algo se abre. Va siempre en el centro de la pantalla: al pasar de una espera a otra, el corazón no se mueve. */
+.cargando, .arranque { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; pointer-events: none; }
+.cargando { animation: aparece 0.2s calc(var(--t) + 0.3s) both; }
+.cargando > p { padding: 0; opacity: 0.75; }
+.corazon { display: block; width: 132px; height: 132px; animation: latido 1.5s calc(var(--t, 0ms) + 1.8s) infinite; }
+.corazon > svg { display: block; width: 100%; height: 100%; }
+/* Del mismo tamaño que en la pantalla de arranque de Android, para que no se note el paso. */
+.arranque .corazon { width: 159px; height: 159px; }
+/* Tan chico, el trazo del ícono casi no se ve: va más grueso. */
+.corazon.chico { flex: none; width: 34px; height: 34px; animation-delay: 0s; }
+.chico > svg { stroke: currentColor; stroke-width: 2.4; }
+.trabajando { display: flex; align-items: center; gap: 8px; }
+.dibuja .clave.sol { mask: url(#linea-sol); }
+.dibuja .clave.fa { mask: url(#linea-fa); }
+/* La línea va por tramos, cada uno apenas más ancho que su trazo: así no descubre lo que cruza. */
+.dibuja .linea { --desde: 0.35s; --dura: 0.9s; }
+.dibuja .linea.fa { --desde: 0.9s; --dura: 0.55s; }
+.dibuja .linea > path { stroke-dasharray: 1 2; animation: dibujar calc(var(--d) * var(--dura)) calc(var(--t) + var(--desde) + var(--i) * var(--dura)) linear both; }
+.dibuja .punto { transform-box: fill-box; transform-origin: center; animation: asomar 0.2s calc(var(--t) + 0.3s) ease-out both; }
+.dibuja .punto.b2 { animation-delay: calc(var(--t) + 0.82s); }
+.dibuja .punto.b3 { animation-delay: calc(var(--t) + 1.4s); }
+.dibuja .punto.b4 { animation-delay: calc(var(--t) + 1.52s); }
+@keyframes aparece { from { opacity: 0; } }
+@keyframes dibujar { from { stroke-dashoffset: 1.01; } to { stroke-dashoffset: 0; } }
+@keyframes asomar { from { transform: scale(0); } }
+@keyframes latido { 0%, 44%, 100% { transform: scale(1); } 13% { transform: scale(1.08); } 25% { transform: scale(1.01); } 33% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .corazon, .corazon * { animation: none !important; } }
 
 main { position: relative; flex: 1; min-height: 0; overflow: hidden; color: var(--tinta); background: var(--papel); }
 .marco { position: relative; flex: 1; min-height: 0; display: flex; }
