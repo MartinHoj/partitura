@@ -101,7 +101,7 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
             <button disabled={ocupada} onClick={() => void agregarEjemplo()}>Probar con un ejemplo</button>
           </div>
         )}
-        {obras && obras.length > 6 && (
+        {obras && (obras.length > 6 || busqueda) && (
           <input type="search" aria-label="Buscar obra" placeholder="Buscar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
         )}
         {visibles?.length === 0 && busqueda && <p>Ninguna obra coincide con “{busqueda}”.</p>}

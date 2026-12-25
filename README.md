@@ -1,22 +1,54 @@
 # Partitura
 
-App para leer, anotar y transponer partituras de canto. Está pensada para una tablet Android, y usa la misma base para la web.
+App gratuita para leer, anotar y transponer partituras de canto. Está pensada para una tablet Android y usa la misma base para la web.
 
-**Estado**: en desarrollo. Hoy la app guarda una biblioteca de PDF y MusicXML en el dispositivo. Permite anotar con resaltador, lápiz, texto y símbolos, transponer la obra o una sola parte, y ocultar partes. También convierte un PDF, un escaneo o fotos de las hojas a partitura digital, con letra y acordes, y ayuda a corregir los errores con el PDF al lado. La partitura digital se puede escuchar, con volumen por parte, y se le pueden ocultar compases. Las páginas pasan con el dedo o con un pedal Bluetooth. Las obras se copian en un archivo o en línea. Convertir y copiar en línea piden una cuenta de Google autorizada.
+Nació para un cantante de coro que leía sus partituras en un lector de PDF común. Quería marcarlas con el dedo y, cuando hiciera falta, subirlas o bajarlas de tono.
 
-- [Alcance y tareas](docs/alcance.md)
-- [Glosario](GLOSSARY.md)
-- [Decisiones de arquitectura](docs/adr)
+<p>
+  <img src="docs/capturas/pdf-anotado.png" width="24%" alt="Un PDF con resaltador, lápiz, una respiración y un texto">
+  <img src="docs/capturas/digital.png" width="24%" alt="La misma obra convertida a partitura digital">
+  <img src="docs/capturas/tono-y-partes.png" width="24%" alt="El panel para cambiar el tono de la obra o de una parte">
+  <img src="docs/capturas/escuchar.png" width="24%" alt="La partitura sonando, con el compás señalado">
+</p>
 
-## Estructura
+**Para usarla, leé el [instructivo](docs/instructivo.md).**
+
+## Qué hace
+
+- **Lee** PDF, fotos de las hojas y MusicXML. Pasa de página con el dedo o con un pedal Bluetooth, y funciona sin internet.
+- **Anota** con resaltador, lápiz, texto y símbolos musicales. En la partitura digital, las marcas siguen a la música.
+- **Convierte** un PDF, un escaneo o una foto a partitura digital, con notas, letra y acordes. El original siempre queda guardado.
+- **Transpone** toda la obra o una sola parte, por semitonos, por octavas o por tonalidad.
+- **Oculta** partes o compases, por ejemplo el piano, para ver solo la voz.
+- **Toca** la partitura, con velocidad y volumen por parte.
+- **Corrige** los errores de la conversión, con el original al lado.
+- **Guarda copias** en un archivo o en línea, entre dispositivos.
+
+## Estado
+
+En desarrollo, y ya se puede usar. Todavía no hay una versión para descargar: hay que armar el APK, como se explica [más abajo](#desarrollo).
+
+- La conversión de un PDF original suele salir bien. Con escaneos y fotos hay más errores, y conviene revisar el resultado.
+- Se probó en un emulador de Android. Falta probar el pedal con uno real.
+- Convertir y copiar en línea usan servidores gratuitos con cupo limitado, solo para cuentas de Google autorizadas. Lo demás funciona sin cuenta. Para darle acceso a otras personas, se puede [montar un servidor propio](#servidor-propio).
+
+Lo hecho y lo que falta está en [alcance y tareas](docs/alcance.md).
+
+## Cómo está hecha
 
 | Carpeta | Qué tiene |
 |---|---|
-| `app` | La app: TypeScript, React, Verovio y Capacitor |
-| `conversor` | Conversión de PDF a partitura digital, en Python |
-| `servidor` | La función de Vercel que crea la máquina que convierte, y la de Neon que sincroniza (`sincro`) |
+| [`app`](app) | La app: TypeScript, React, Verovio y Capacitor |
+| [`conversor`](conversor) | Conversión de PDF a partitura digital, en Python |
+| [`servidor`](servidor) | La función de Vercel que crea la máquina que convierte, y las de Neon: la copia en línea y el conversor de respaldo |
+
+Las obras se guardan primero en el dispositivo. Para convertir, la app manda el PDF a una máquina temporal de Vercel, que se borra al terminar. Si Vercel falla, sigue Neon desde la página en que quedó.
+
+El [glosario](GLOSSARY.md) explica los términos del proyecto, y las [decisiones de arquitectura](docs/adr), por qué está hecha así.
 
 ## Desarrollo
+
+Hacen falta [Node](https://nodejs.org) 26 y [pnpm](https://pnpm.io). Para el conversor, además, [uv](https://docs.astral.sh/uv/).
 
 App en el navegador:
 
@@ -24,48 +56,67 @@ App en el navegador:
 cd app && pnpm install && pnpm dev
 ```
 
-APK de prueba (Node 26, el SDK de Android y `JAVA_HOME` apuntando al Java de Android Studio):
+APK de prueba. Necesita el SDK de Android, y `JAVA_HOME` apuntando al Java de Android Studio:
 
 ```bash
 cd app && pnpm apk
 ```
 
-Conversor, con [uv](https://docs.astral.sh/uv/). El segundo paso baja los modelos de homr y de PaddleOCR, y solo hace falta la primera vez:
+Queda en `app/android/app/build/outputs/apk/debug/app-debug.apk`.
+
+Conversor. El segundo paso baja los modelos de homr y de PaddleOCR, y solo hace falta la primera vez:
 
 ```bash
-cd conversor && uv run pytest
+cd conversor
 uv run python -m partitura_conversor.modelos
 uv run python -m partitura_conversor.convertir obra.pdf
 ```
 
-Servidor, con la [CLI de Vercel](https://vercel.com/docs/cli) y un proyecto enlazado en `servidor`:
+Pruebas:
 
 ```bash
+cd app && pnpm test
 cd servidor && pnpm install && pnpm test
-pnpm publicar
+cd conversor && uv run pytest
 ```
 
-La sincronización y el conversor de respaldo van en Neon. Se declaran en `servidor/neon.ts`, y las variables van en `servidor/.env.neon`, que no se sube:
+## Servidor propio
 
-```bash
-cd servidor && pnpm publicar:neon
-```
+El servidor solo atiende a los correos autorizados. Para usar uno propio hacen falta una cuenta de Vercel, una de Neon y un proyecto de Google Cloud. Alcanza con los planes gratuitos.
 
-Las tablas se crean solas en el primer uso. Para desarrollar sin tocar Neon, `node scripts/local.ts` levanta la sincronización en la computadora, con una base en memoria.
+1. En Google Cloud, creá dos clientes de OAuth en el mismo proyecto:
+   - **Aplicación web**: su identificador va en `VITE_GOOGLE_CLIENTE` y en `GOOGLE_CLIENTE`.
+   - **Android**: con el paquete `io.github.martinhoj.partitura` y la huella SHA-1 de la clave que firma el APK. No se copia en ningún lado.
+2. En Vercel y en Neon, definí `GOOGLE_CLIENTE` y `CORREOS_AUTORIZADOS`, con los correos separados por comas. Sin esas dos variables, el servidor rechaza a todos. Las de Neon van en `servidor/.env.neon`, que no se sube.
+3. Publicá la función de Vercel con la [CLI de Vercel](https://vercel.com/docs/cli) y el proyecto enlazado en `servidor`:
 
-### Ingreso con Google
+   ```bash
+   cd servidor && pnpm publicar
+   ```
 
-El identificador de Google y la dirección del servidor están en la app, y el servidor solo atiende a los correos autorizados. Para usar un servidor propio, armá la app con `VITE_SERVIDOR`, `VITE_SINCRO`, `VITE_CONVERSOR` y `VITE_GOOGLE_CLIENTE`. En un mismo proyecto de Google Cloud hacen falta dos clientes de OAuth:
+4. Publicá la copia en línea y el conversor de respaldo en Neon. Se declaran en `servidor/neon.ts`, y las tablas se crean solas en el primer uso:
 
-- **Aplicación web**: su identificador va en `VITE_GOOGLE_CLIENTE` y, en Vercel y en Neon, en `GOOGLE_CLIENTE`.
-- **Android**: con el paquete `io.github.martinhoj.partitura` y la huella SHA-1 de la clave que firma el APK. No se copia en ningún lado.
+   ```bash
+   cd servidor && pnpm publicar:neon
+   ```
 
-En los dos va además `CORREOS_AUTORIZADOS`, con los correos separados por comas. Sin esas dos variables, el servidor rechaza a todos.
+5. Armá la app con `VITE_SERVIDOR`, `VITE_SINCRO`, `VITE_CONVERSOR` y `VITE_GOOGLE_CLIENTE`.
+
+Para desarrollar sin tocar Neon, `node scripts/local.ts` levanta la copia en línea en la computadora, con una base en memoria.
 
 ## Partituras y derechos de autor
 
-Este repositorio no incluye partituras con derechos de autor. Los ejemplos son de dominio público.
+Este repositorio no incluye partituras con derechos de autor. Los ejemplos y las capturas usan la *Oda a la alegría*, de Beethoven y Schiller, que es de dominio público.
 
 ## Licencia
 
-[AGPL-3.0](LICENSE). La conversión usa [homr](https://github.com/liebharc/homr) (AGPL-3.0), un modelo de [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) pasado a ONNX por [RapidOCR](https://github.com/RapidAI/RapidOCR) (Apache-2.0) y el dibujo, [Verovio](https://www.verovio.org) (LGPL-3.0). El ingreso usa [capacitor-social-login](https://github.com/Cap-go/capacitor-social-login) (MPL-2.0). El PDF se muestra con [PDF.js](https://mozilla.github.io/pdf.js/) (Apache-2.0). La tipografía de la letra es Tinos (OFL-1.1).
+[AGPL-3.0](LICENSE). Usa estos proyectos:
+
+| Proyecto | Para qué | Licencia |
+|---|---|---|
+| [homr](https://github.com/liebharc/homr) | Leer las notas | AGPL-3.0 |
+| [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), pasado a ONNX por [RapidOCR](https://github.com/RapidAI/RapidOCR) | Leer la letra y los acordes | Apache-2.0 |
+| [Verovio](https://www.verovio.org) | Dibujar la partitura digital | LGPL-3.0 |
+| [PDF.js](https://mozilla.github.io/pdf.js/) | Mostrar el PDF | Apache-2.0 |
+| [capacitor-social-login](https://github.com/Cap-go/capacitor-social-login) | Ingresar con Google | MPL-2.0 |
+| Tinos | Tipografía de la letra | OFL-1.1 |
