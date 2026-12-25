@@ -6,10 +6,11 @@ import { SIMBOLOS, type Simbolo } from './simbolos'
 export type Herramienta = 'leer' | Marca['herramienta'] | 'borrador'
 export type Trazo = Pick<Marca, 'herramienta' | 'grosor' | 'tramos' | 'contenido'>
 
-const TINTA = '#c81e3a'
+/** Los colores salen del tema: sobre papel oscuro, la misma tinta no se vería. */
+const TINTA = 'var(--marca)'
 const ESTILO = {
-  resaltador: { color: '#ffd400', grosor: 20 },
-  lapiz: { color: TINTA, grosor: 2.5 },
+  resaltador: { color: '--resaltador', grosor: 20 },
+  lapiz: { color: '--marca', grosor: 2.5 },
 } as const
 
 /** Margen para acertarle con el dedo a una marca finita. */
@@ -170,7 +171,7 @@ export function Hoja({ cajas, dudosos, senalado, style, children, herramienta, s
       t.cuadro = 0
       if (enCurso.current !== t) return
       const g = lienzo.current!.getContext('2d')!
-      g.strokeStyle = color
+      g.strokeStyle = getComputedStyle(lienzo.current!).getPropertyValue(color)
       g.lineWidth = grosor
       g.lineCap = g.lineJoin = 'round'
       g.beginPath()
@@ -241,7 +242,7 @@ function Senal({ cajas }: { cajas: Caja[] }) {
 
 function Dibujo({ id, marca, cajas }: { id?: string; marca: Trazo; cajas: Caja[] }) {
   return (
-    <g data-marca={id} opacity={marca.herramienta === 'resaltador' ? 0.55 : 1}>
+    <g data-marca={id} className={marca.herramienta}>
       {marca.tramos.map((tramo, i) => {
         const u = ubicar(tramo, cajas)
         if (!u) return null
@@ -264,7 +265,7 @@ function Dibujo({ id, marca, cajas }: { id?: string; marca: Trazo; cajas: Caja[]
             key={i}
             points={u.puntos.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
             fill="none"
-            stroke={ESTILO[marca.herramienta].color}
+            stroke={`var(${ESTILO[marca.herramienta].color})`}
             strokeWidth={alto}
             strokeLinecap="round"
             strokeLinejoin="round"

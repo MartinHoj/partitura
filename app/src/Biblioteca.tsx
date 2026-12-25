@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Ajustes } from './Ajustes'
 import { nombrarPaginas, resumir } from './AvisosDeConversion'
 import { Ayuda } from './Ayuda'
 import { detener, useConversion } from './conversion'
@@ -39,6 +40,7 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
   const [editada, setEditada] = useState<Obra>()
   const [enCopias, setEnCopias] = useState(false)
   const [enAyuda, setEnAyuda] = useState(false)
+  const [enAjustes, setEnAjustes] = useState(false)
 
   const recargar = () => datos.listarObras().then(setObras, () => setFallas(['No se pudo leer la biblioteca.']))
   const { ultima } = useSincro()
@@ -80,6 +82,7 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
       <header className="fila">
         <h1>Partitura</h1>
         <button onClick={() => setEnAyuda(true)}>Ayuda</button>
+        <button onClick={() => setEnAjustes(true)}>Ajustes</button>
         <button onClick={() => setEnCopias(true)}>Copias</button>
         <label className={`boton principal ${ocupada ? 'ocupado' : ''}`}>
           {ocupada ? 'Agregando…' : 'Agregar'}
@@ -120,6 +123,7 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
           ))}
         </ul>
       </div>
+      {enAjustes && <Ajustes alCerrar={() => setEnAjustes(false)} />}
       {enAyuda && <Ayuda alCerrar={() => setEnAyuda(false)} />}
       {enCopias && <Copias hayObras={!!obras?.length} alCerrar={() => { setEnCopias(false); void recargar().then(sincronizar) }} />}
       {editada && <Edicion key={editada.id} obra={editada} alCerrar={() => { setEditada(undefined); void recargar().then(sincronizar) }} />}

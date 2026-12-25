@@ -142,6 +142,20 @@ Con **↶** se deshace cada cambio. Al terminar, tocá **Listo**.
 - **Eliminar** está en esa misma ventana y pide confirmación. No se puede deshacer.
 - Si tenés más de seis obras, aparece un buscador por título o autor.
 
+## Tema oscuro
+
+<img src="capturas/oscuro.png" width="300" alt="Un PDF con anotaciones en el tema oscuro"> <img src="capturas/ajustes.png" width="300" alt="La ventana Ajustes">
+
+En la biblioteca, tocá **Ajustes** y elegí el aspecto:
+
+- **Claro**: el de siempre.
+- **Oscuro**: letras claras sobre fondo oscuro, para leer con poca luz sin encandilar.
+- **Automático**: cambia solo, según el tema que tenga la tablet.
+
+Con el tema oscuro, la partitura también se oscurece. Si la preferís como en el papel, elegí **Papel blanco**. Las anotaciones no cambian: solo se ven con colores que se distinguen sobre el fondo oscuro.
+
+Se elige en cada dispositivo.
+
 ## Guardar una copia
 
 <img src="capturas/copias.png" width="300" alt="La ventana Copias">
