@@ -13,7 +13,8 @@ const NO_ES = 'No es un PDF ni una partitura MusicXML.'
 /** Reconoce un archivo por su contenido: la extensión se pierde o se cambia al compartirlo. */
 export function interpretar(nombre: string, bytes: Uint8Array): Importado {
   const inicio = strFromU8(bytes.subarray(0, 1024), true)
-  if (inicio.includes('%PDF-')) {
+  // Un ZIP con un PDF adentro también lo tiene al principio.
+  if (!inicio.startsWith('PK') && inicio.includes('%PDF-')) {
     const contenido = bytes.slice().buffer
     return { titulo: tituloDeArchivo(nombre), autor: '', version: 'pdf', contenido }
   }
@@ -22,6 +23,8 @@ export function interpretar(nombre: string, bytes: Uint8Array): Importado {
 }
 
 export function tituloDeArchivo(nombre: string): string {
+  // WhatsApp a veces reemplaza el nombre por uno propio.
+  if (/^doc-\d{8}-wa\d+\.?(\w{2,8})?$/i.test(nombre)) return 'Partitura de WhatsApp'
   return nombre.replace(/\.[a-z0-9]{2,8}$/i, '').replace(/[_\s]+/g, ' ').trim() || 'Sin título'
 }
 
@@ -51,10 +54,12 @@ function decodificar(bytes: Uint8Array): string {
   return new TextDecoder().decode(bytes)
 }
 
-function leerCabecera(musicxml: string, nombre: string): { titulo: string; autor: string } {
+/** Falla si no es una partitura que se pueda leer. */
+export function leerCabecera(musicxml: string, nombre: string): { titulo: string; autor: string } {
   if (!/<score-(partwise|timewise)[\s>]/.test(musicxml)) throw new Error(NO_ES)
   const documento = new DOMParser().parseFromString(musicxml, 'application/xml')
   if (documento.querySelector('parsererror')) throw new Error('El archivo está dañado.')
+  if (!documento.querySelector('measure')) throw new Error('La partitura está vacía.')
   const texto = (selector: string) => documento.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim()
   return {
     titulo: texto('work > work-title') || texto('movement-title') || tituloDeArchivo(nombre),

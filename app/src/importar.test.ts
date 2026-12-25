@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import { identificar, interpretar } from './importar'
+import { identificar, interpretar, tituloDeArchivo } from './importar'
 
 const xml = (cabecera = '') =>
   `<?xml version="1.0"?><score-partwise version="4.0">${cabecera}<part-list/><part id="P1"><measure number="1"/></part></score-partwise>`
@@ -68,4 +68,9 @@ describe('identificar', () => {
     const r = identificar('<score-timewise><measure number="1"><part id="P1"/></measure><measure number="2"><part id="P1"/></measure></score-timewise>')
     expect(r.match(/id="c\d+"/g)).toEqual(['id="c1"', 'id="c2"'])
   })
+})
+
+it('no usa como título el nombre que pone WhatsApp', () => {
+  expect(['DOC-20261225-WA0003.pdf', 'DOC-20261225-WA0003.', 'doc-20261225-wa12'].map(tituloDeArchivo)).toEqual(Array(3).fill('Partitura de WhatsApp'))
+  expect(tituloDeArchivo('Doc-final.pdf')).toBe('Doc-final')
 })

@@ -15,14 +15,22 @@ Nació para un cantante de coro que leía sus partituras en un lector de PDF com
 
 ## Qué hace
 
-- **Lee** PDF, fotos de las hojas y MusicXML. Pasa de página con el dedo o con un pedal Bluetooth, y funciona sin internet.
+- **Lee** PDF, fotos de las hojas y MusicXML. Los abre directo desde WhatsApp o el correo. Pasa de página, entera o de a media, con el dedo o con un pedal Bluetooth, y funciona sin internet.
 - **Anota** con resaltador, lápiz, texto y símbolos musicales. En la partitura digital, las marcas siguen a la música.
 - **Convierte** un PDF, un escaneo o una foto a partitura digital, con notas, letra y acordes. El original siempre queda guardado.
 - **Transpone** toda la obra o una sola parte, por semitonos, por octavas o por tonalidad.
+- **Sugiere el tono** que mejor le queda a tu voz, y señala las notas que quedan fuera de tu registro.
 - **Oculta** partes o compases, por ejemplo el piano, para ver solo la voz.
 - **Toca** la partitura, con velocidad y volumen por parte.
 - **Corrige** los errores de la conversión, con el original al lado.
 - **Cambia de colores**: fondo claro, sepia, oscuro o negro, también en la partitura, y cinco colores para los botones.
+- **Da la nota** con la que entra tu voz, en el tono elegido.
+- **Repite un tramo** con metrónomo y cuenta previa, para estudiarlo.
+- **Te graba** mientras cantás con el acompañamiento, para escucharte después. Las grabaciones quedan en la tablet.
+- **Dice si estás afinado**, con un afinador mientras cantás o con los compases para repasar después de grabarte.
+- **Arma listas** para ensayos y conciertos, y pasa de una obra a la siguiente sin volver a la biblioteca.
+- **Exporta a PDF** la partitura con tus anotaciones, o transpuesta y limpia, para imprimirla o mandarla.
+- **Comparte** una obra o una lista completa con otra persona que use Partitura, en un archivo y sin cuentas.
 - **Guarda copias** en un archivo o en línea, entre dispositivos.
 
 ## Estado
@@ -30,7 +38,7 @@ Nació para un cantante de coro que leía sus partituras en un lector de PDF com
 En desarrollo, y ya se puede usar. Todavía no hay una versión para descargar: hay que armar el APK, como se explica [más abajo](#desarrollo).
 
 - La conversión de un PDF original suele salir bien. Con escaneos y fotos hay más errores, y conviene revisar el resultado.
-- Se probó en un emulador de Android. Falta probar el pedal con uno real.
+- Se probó en un emulador de Android. Falta probar el pedal con uno real, y grabarse y afinar en una tablet, con auriculares y una voz real.
 - Convertir y copiar en línea usan servidores gratuitos con cupo limitado, solo para cuentas de Google autorizadas. Lo demás funciona sin cuenta. Para darle acceso a otras personas, se puede [montar un servidor propio](#servidor-propio).
 
 Lo hecho y lo que falta está en [alcance y tareas](docs/alcance.md).
@@ -121,3 +129,4 @@ Este repositorio no incluye partituras con derechos de autor. Los ejemplos y las
 | [PDF.js](https://mozilla.github.io/pdf.js/) | Mostrar el PDF | Apache-2.0 |
 | [capacitor-social-login](https://github.com/Cap-go/capacitor-social-login) | Ingresar con Google | MPL-2.0 |
 | Tinos | Tipografía de la letra | OFL-1.1 |
+| [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3), de Alexander Holm, recortado y afinado para la app | El sonido del piano | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |

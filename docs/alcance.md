@@ -12,11 +12,27 @@
 
 ## Tanda 2
 
-1. **Audio** (hecho): escuchar la partitura digital desde cualquier compás, con velocidad y volumen por parte.
+1. **Audio** (hecho): escuchar la partitura digital con un piano grabado, desde cualquier compás, con velocidad y volumen por parte.
 2. **Ocultar compases** (hecho): en la partitura digital, con una marca donde faltan.
 3. **Pedal Bluetooth** (hecho): pasa la página en las dos versiones. Falta probarlo con un pedal real.
 4. **Letra en escaneos y fotos** (hecho): también se pueden agregar fotos de las hojas como una obra.
-5. **Compartir con el coro**: por definir.
+5. **Compartir con el coro**: pasa a la Tanda 3.
+
+## Tanda 3
+
+Cada función tiene su [plan](planes/README.md).
+
+1. **Abrir desde WhatsApp o el correo** (hecho): abrir y compartir archivos con Partitura, y reconocer los repetidos. Falta probarlo en la tablet con WhatsApp.
+2. **Listas para ensayos y conciertos** (hecho): obras en orden, y se pasa de una a otra con un toque o con el pedal. La obra que sigue se prepara por adelantado.
+3. **Repetir un tramo** (hecho): con metrónomo y un compás de cuenta previa.
+4. **Dar la nota** (hecho): un botón hace sonar con qué nota entra su voz, o el acorde. Suma “Mi parte”, que se sincroniza con la obra.
+5. **Recortar los márgenes del PDF** (hecho): la música ocupa el lugar del papel vacío, sin mover las anotaciones.
+6. **Pasar de a media página** (hecho): arriba ya se ve la página siguiente y abajo sigue la actual, en PDF y en digital.
+7. **Exportar a PDF** (hecho): con las anotaciones o sin ellas, para imprimir o mandar. El PDF original sale como imagen. Falta abrirlo en la tablet con Adobe y WhatsApp.
+8. **Grabarse** (hecho): la voz sobre el acompañamiento, con el atraso del dispositivo medido y descontado. Falta probarlo en la tablet con auriculares.
+9. **Compartir con el coro** (hecho): una obra o una lista en un archivo, sin nada personal, que al llegar no pisa lo propio. Para repartir la app falta firmarla con una clave propia y registrarla en Google ([detalle](planes/09-compartir-con-el-coro.md#para-que-el-coro-tenga-la-app)).
+10. **Sugerir el tono** (hecho): se marca el registro una vez, y cada obra dice qué notas quedan afuera y en qué tono entraría mejor.
+11. **Afinación** (hecho): un afinador para cualquier obra, y un resumen de los compases para repasar después de grabarse. Falta probarlo en la tablet con una voz real.
 
 ## Fuera de alcance
 

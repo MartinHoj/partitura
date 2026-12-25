@@ -4,12 +4,13 @@ import { crearLocal } from './local.ts'
 
 let autorizados = 'ana@ejemplo.com, luis@ejemplo.com'
 let clave: CryptoKey
+let claves: ReturnType<typeof createLocalJWKSet>
 let servicio: Awaited<ReturnType<typeof crearLocal>>
 
 beforeAll(async () => {
   const par = await generateKeyPair('RS256')
   clave = par.privateKey
-  const claves = createLocalJWKSet({ keys: [{ ...(await exportJWK(par.publicKey)), kid: 'k', alg: 'RS256' }] })
+  claves = createLocalJWKSet({ keys: [{ ...(await exportJWK(par.publicKey)), kid: 'k', alg: 'RS256' }] })
   servicio = await crearLocal(() => ({ cliente: 'app', autorizados }), claves)
 })
 
@@ -73,6 +74,31 @@ test('al eliminar una obra se van sus archivos y marcas, y no vuelven', async ()
   expect(r).toEqual({ aceptados: ['x', 'tarde'], hasta: 5 })
   expect((await recibir(llave, 0)).registros.map((r) => r.id)).toEqual(['y', 'my', 'x'])
   expect((await pedir('GET', '/archivos/x/pdf', llave)).status).toBe(404)
+})
+
+test('las listas viajan como lo demás, y eliminar una obra no las toca', async () => {
+  const llave = await entrar('luis')
+  const { hasta } = await recibir(llave, 0)
+  const lista = { tipo: 'lista', id: 'l1', obra: 'l1', cambiada: 1, borrada: false, datos: { nombre: 'Concierto', obras: ['z', 'y'] } }
+  const uno = await enviar(llave, hasta, [obra('z', 1), lista])
+  await enviar(llave, uno.hasta, [obra('z', 2, { borrada: true })])
+  expect((await recibir(llave, hasta)).registros).toMatchObject([{ id: 'l1', tipo: 'lista', datos: { obras: ['z', 'y'] } }, { id: 'z', borrada: true }])
+})
+
+test('una base creada antes de las listas las acepta, sin perder lo guardado', async () => {
+  const nuevo = servicio
+  servicio = await crearLocal(() => ({ cliente: 'app', autorizados }), claves, `
+    create table cuentas (id text primary key, orden bigint not null default 0);
+    create table registros (
+      cuenta text not null references cuentas on delete cascade, tipo text not null check (tipo in ('obra', 'marca')), id text not null, obra text not null,
+      cambiada bigint not null, borrada boolean not null, datos jsonb not null, orden bigint not null, primary key (cuenta, tipo, id)
+    );
+    insert into cuentas values ('id-ana', 1);
+    insert into registros values ('id-ana', 'obra', 'vieja', 'vieja', 1, false, '{}', 1);`)
+  const llave = await entrar('ana')
+  expect(await enviar(llave, 1, [{ tipo: 'lista', id: 'l1', obra: 'l1', cambiada: 1, borrada: false, datos: {} }])).toEqual({ aceptados: ['l1'], hasta: 2 })
+  expect((await recibir(llave, 0)).registros.map((r) => r.id)).toEqual(['vieja', 'l1'])
+  servicio = nuevo
 })
 
 test('guarda el archivo más nuevo y lo devuelve igual', async () => {

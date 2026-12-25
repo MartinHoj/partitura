@@ -1,20 +1,40 @@
+import type { Lectura, MiParte } from './datos'
+import { estaOculto, leerPartes, verComo } from './partes'
+
 /** Lee una partitura digital como sonido: qué notas suenan, cuándo, y qué compás se escucha en cada momento. */
 
 export interface Sonido {
   parte: string
   /** Como en MIDI: 60 es el Do central. */
   altura: number
+  /** Como está escrita: La♭ y Sol♯ suenan igual. */
+  nombre: string
   /** En segundos, a la velocidad escrita. */
   inicio: number
   duracion: number
+  /** Las notas escritas que la forman, por su identificador. Son varias si están ligadas. */
+  notas: string[]
 }
 
-export interface Pasada { compas: string; inicio: number; duracion: number }
+export interface Pasada {
+  compas: string
+  inicio: number
+  duracion: number
+  /** Cuánto dura un golpe del metrónomo al empezar el compás, y cuántos lleva un compás entero. */
+  golpe: number
+  golpes: number
+  /** Los golpes que pasaron antes de que empiece, si el compás está incompleto. */
+  faltan: number
+}
+
+/** Un golpe del metrónomo. El fuerte es el primero del compás. */
+export interface Pulso { inicio: number; fuerte: boolean }
 
 export interface Musica {
   sonidos: Sonido[]
   /** Los compases en el orden en que se tocan, con las repeticiones. */
   recorrido: Pasada[]
+  pulsos: Pulso[]
   /** Negras por minuto con las que empieza. */
   pulso: number
   duracion: number
@@ -23,6 +43,8 @@ export interface Musica {
 /** Una conversión no lee la velocidad: empieza en una cómoda para estudiar. */
 const PULSO = 80
 const SEMITONOS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
+const NOMBRES: Record<string, string> = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' }
+export const NOTAS = ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si']
 const FIGURAS: Record<string, number> = { whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25 }
 const CASI = 0.01
 
@@ -31,9 +53,12 @@ const texto = (e: Element | undefined, ...ruta: string[]) => ruta.reduce(hijo, e
 const numero = (e: Element | undefined, ...ruta: string[]) => Number(texto(e, ...ruta) ?? 0) || 0
 
 /** Una nota dentro de su compás. Los tiempos son en negras. */
-interface Nota { altura: number; inicio: number; duracion: number; viene: boolean; sigue: boolean }
+interface Nota { id: string; altura: number; nombre: string; inicio: number; duracion: number; viene: boolean; sigue: boolean }
 
-interface Leido { notas: Nota[]; largo: number; tempos: { inicio: number; pulso: number }[] }
+/** Cuántas negras lleva un compás entero y cada golpe. */
+interface Cifra { largo: number; golpe: number }
+
+interface Leido { cifra?: Cifra; notas: Nota[]; largo: number; tempos: { inicio: number; pulso: number }[] }
 
 interface Signos {
   abre?: boolean
@@ -58,9 +83,20 @@ function leerTempo(direccion: Element): number {
   return numero(metronomo, 'per-minute') * (FIGURAS[texto(metronomo, 'beat-unit') ?? ''] ?? 1) * (2 - 0.5 ** puntos)
 }
 
+function leerCifra(time: Element): Cifra | undefined {
+  const valores = (etiqueta: string) => [...time.children].filter((h) => h.tagName === etiqueta).map((h) => (h.textContent ?? '').split('+').reduce((a, n) => a + (Number(n) || 0), 0))
+  const [golpes, figuras] = [valores('beats'), valores('beat-type')]
+  const largo = golpes.reduce((a, n, i) => a + (figuras[i] ? (n * 4) / figuras[i]! : 0), 0)
+  if (!largo) return undefined
+  // En 6/8, 9/8 y 12/8 se marca de a tres corcheas.
+  const compuesto = golpes.length === 1 && figuras[0]! >= 8 && golpes[0]! > 3 && golpes[0]! % 3 === 0
+  return { largo, golpe: (4 / figuras[0]!) * (compuesto ? 3 : 1) }
+}
+
 function leerParte(parte: Element): Leido[] {
   let divisiones = 1
   let traslado = 0
+  let cifra: Cifra | undefined
   return [...parte.children].filter((h) => h.tagName === 'measure').map((compas) => {
     const leido: Leido = { notas: [], largo: 0, tempos: [] }
     let ahora = 0
@@ -71,6 +107,8 @@ function leerParte(parte: Element): Leido[] {
         divisiones = numero(e, 'divisions') || divisiones
         const t = hijo(e, 'transpose')
         if (t) traslado = numero(t, 'chromatic') + 12 * numero(t, 'octave-change')
+        const c = hijo(e, 'time')
+        if (c) cifra = leerCifra(c)
       } else if (e.tagName === 'direction' || e.tagName === 'sound') {
         const pulso = leerTempo(e)
         if (pulso) leido.tempos.push({ inicio: ahora, pulso })
@@ -81,14 +119,19 @@ function leerParte(parte: Element): Leido[] {
         const tono = hijo(e, 'pitch')
         if (tono && duracion) {
           const ligadas = [...e.children].filter((h) => h.tagName === 'tie').map((h) => h.getAttribute('type'))
-          const altura = 12 * (numero(tono, 'octave') + 1) + SEMITONOS[texto(tono, 'step') ?? 'C']! + Math.round(numero(tono, 'alter')) + traslado
-          leido.notas.push({ altura, inicio, duracion, viene: ligadas.includes('stop'), sigue: ligadas.includes('start') })
+          const paso = texto(tono, 'step') ?? 'C'
+          const alteracion = Math.round(numero(tono, 'alter'))
+          const altura = 12 * (numero(tono, 'octave') + 1) + SEMITONOS[paso]! + alteracion + traslado
+          // Un instrumento que traspone suena distinto de lo que dice.
+          const nombre = traslado % 12 ? NOTAS[altura % 12]! : NOMBRES[paso] + (alteracion < 0 ? '♭' : '♯').repeat(Math.abs(alteracion))
+          leido.notas.push({ id: e.getAttribute('id') ?? '', altura, nombre, inicio, duracion, viene: ligadas.includes('stop'), sigue: ligadas.includes('start') })
         }
         anterior = inicio
         ahora = Math.max(ahora, inicio + duracion)
       }
       leido.largo = Math.max(leido.largo, ahora)
     }
+    leido.cifra = cifra
     return leido
   })
 }
@@ -164,21 +207,45 @@ export function recorrer(signos: Signos[]): number[] {
   return orden
 }
 
+/** Cómo se cuenta cada compás. Un comienzo incompleto, o el que completa al anterior, sigue la cuenta hasta el compás siguiente. */
+function contarGolpes(compases: { largo: number; cifra?: Cifra }[]) {
+  let previo = 0
+  return compases.map(({ largo, cifra }, i) => {
+    const entero = cifra?.largo ?? largo
+    const corto = largo > 0 && largo < entero - CASI
+    const completa = previo > 0 && Math.abs(previo + largo - entero) < CASI
+    const faltan = corto && (i === 0 || completa) ? entero - largo : 0
+    previo = corto && !faltan ? largo : 0
+    return { golpe: cifra?.golpe ?? 1, entero, faltan }
+  })
+}
+
 /** `ocultos` son números de compás, contados desde 1: lo que no se ve, no suena. */
 export function leerMusica(doc: Document, ocultos: (compas: number) => boolean = () => false): Musica {
   const partes = [...doc.documentElement.children].filter((h) => h.tagName === 'part')
   const leidas = partes.map((p) => ({ id: p.getAttribute('id') ?? '', compases: leerParte(p) }))
   const ids = partes[0] ? [...partes[0].children].filter((h) => h.tagName === 'measure').map((m) => m.getAttribute('id') ?? '') : []
 
+  const compases = Array.from({ length: Math.max(0, ...leidas.map((p) => p.compases.length)) }, (_, i) => ({
+    largo: Math.max(...leidas.map((p) => p.compases[i]?.largo ?? 0)),
+    cifra: leidas.find((p) => p.compases[i]?.cifra)?.compases[i]!.cifra,
+  }))
+  const cuentas = contarGolpes(compases)
+
   const pasadas: Pasada[] = []
+  const pulsos: Pulso[] = []
   const tempos: { inicio: number; pulso: number }[] = []
   const sonidos: Sonido[] = []
   const abiertas = new Map<string, Sonido>()
   let ahora = 0
   for (const i of recorrer(leerSignos(partes))) {
     if (ocultos(i + 1)) continue
-    const largo = Math.max(...leidas.map((p) => p.compases[i]?.largo ?? 0))
-    pasadas.push({ compas: ids[i] ?? '', inicio: ahora, duracion: largo })
+    const { largo } = compases[i]!
+    const { golpe, entero, faltan } = cuentas[i]!
+    pasadas.push({ compas: ids[i] ?? '', inicio: ahora, duracion: largo, golpe, golpes: Math.max(1, Math.round(entero / golpe)), faltan: faltan / golpe })
+    for (let k = 0; k * golpe - faltan < largo - CASI; k++) {
+      if (k * golpe - faltan > -CASI) pulsos.push({ inicio: ahora + k * golpe - faltan, fuerte: k === 0 })
+    }
     for (const { id, compases } of leidas) {
       const leido = compases[i]
       for (const t of leido?.tempos ?? []) tempos.push({ inicio: ahora + t.inicio, pulso: t.pulso })
@@ -186,8 +253,10 @@ export function leerMusica(doc: Document, ocultos: (compas: number) => boolean =
         const clave = `${id} ${n.altura}`
         const inicio = ahora + n.inicio
         let sonido = n.viene ? abiertas.get(clave) : undefined
-        if (sonido && Math.abs(sonido.inicio + sonido.duracion - inicio) < CASI) sonido.duracion += n.duracion
-        else sonidos.push((sonido = { parte: id, altura: n.altura, inicio, duracion: n.duracion }))
+        if (sonido && Math.abs(sonido.inicio + sonido.duracion - inicio) < CASI) {
+          sonido.duracion += n.duracion
+          sonido.notas.push(n.id)
+        } else sonidos.push((sonido = { parte: id, altura: n.altura, nombre: n.nombre, inicio, duracion: n.duracion, notas: [n.id] }))
         if (n.sigue) abiertas.set(clave, sonido)
         else abiertas.delete(clave)
       }
@@ -211,5 +280,51 @@ export function leerMusica(doc: Document, ocultos: (compas: number) => boolean =
     const inicio = enSegundos(x.inicio)
     return { ...x, inicio, duracion: enSegundos(x.inicio + x.duracion) - inicio }
   }
-  return { sonidos: sonidos.map(pasar).sort((a, b) => a.inicio - b.inicio), recorrido: pasadas.map(pasar), pulso, duracion: enSegundos(ahora) }
+  return {
+    sonidos: sonidos.map(pasar).sort((a, b) => a.inicio - b.inicio),
+    recorrido: pasadas.map((p) => ({ ...pasar(p), golpe: enSegundos(p.inicio + p.golpe) - enSegundos(p.inicio) })),
+    pulsos: pulsos.map(({ inicio, fuerte }) => ({ inicio: enSegundos(inicio), fuerte })),
+    pulso,
+    duracion: enSegundos(ahora),
+  }
+}
+
+/** La obra como se escucha: en el tono elegido y sin los compases ocultos. Una parte oculta también suena. */
+export function leerComoSuena(musicxml: string, { semitonos, partes, ocultos }: Pick<Lectura, 'semitonos' | 'partes' | 'ocultos'>): Musica {
+  const todas = Object.fromEntries(leerPartes(musicxml).map((p) => [p.id, { semitonos: partes?.[p.id]?.semitonos ?? 0, oculta: false }]))
+  const doc = new DOMParser().parseFromString(verComo(musicxml, semitonos, todas), 'application/xml')
+  return leerMusica(doc, (n) => estaOculto(n, ocultos))
+}
+
+/** Con qué entra una parte desde un compás: su primera nota, y todo lo que suena en ese momento, de abajo hacia arriba. */
+export function buscarEntrada({ sonidos, recorrido }: Musica, parte: string, compas: string, abajo = false): { nota: Sonido; acorde: Sonido[] } | undefined {
+  const desde = recorrido.find((p) => p.compas === compas)?.inicio ?? 0
+  const primera = sonidos.find((s) => s.parte === parte && s.inicio >= desde - CASI)
+  if (!primera) return undefined
+  const juntas = sonidos.filter((s) => s.parte === parte && Math.abs(s.inicio - primera.inicio) < CASI)
+  const nota = juntas.reduce((a, b) => (abajo === b.altura < a.altura ? b : a))
+  const acorde = sonidos.filter((s) => s.inicio < nota.inicio + CASI && s.inicio + s.duracion > nota.inicio + CASI).sort((a, b) => a.altura - b.altura)
+  return { nota, acorde }
+}
+
+export interface SonidoPropio extends Sonido { compas: string }
+
+/** Lo que canta, en orden y como suena. Si hay otra voz en el mismo pentagrama, solo la suya: la de arriba o la de abajo. */
+export function seguirVoz({ sonidos, recorrido }: Musica, { id, abajo, octavaAbajo }: MiParte): SonidoPropio[] {
+  const propios: SonidoPropio[] = []
+  const parte = sonidos.filter((s) => s.parte === id)
+  let suenan: Sonido[] = []
+  let en = 0
+  for (const [i, s] of parte.entries()) {
+    suenan = suenan.filter((o) => o.inicio + o.duracion > s.inicio + CASI)
+    const juntas = [...suenan]
+    for (let k = i + 1; parte[k] && parte[k]!.inicio < s.inicio + CASI; k++) juntas.push(parte[k]!)
+    // En un unísono las dos voces cantan lo mismo: se cuenta una.
+    const esDeOtra = juntas.some((o) => (abajo ? o.altura < s.altura : o.altura > s.altura)) || suenan.some((o) => o.altura === s.altura)
+    suenan.push(s)
+    if (esDeOtra) continue
+    while (recorrido[en + 1] && recorrido[en + 1]!.inicio <= s.inicio + CASI) en++
+    propios.push({ ...s, altura: s.altura - (octavaAbajo ? 12 : 0), compas: recorrido[en]!.compas })
+  }
+  return propios
 }

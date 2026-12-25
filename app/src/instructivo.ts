@@ -11,7 +11,10 @@ export const TEMAS = {
   tono: 'Cambiar el tono',
   ocultar: 'Ocultar compases',
   escuchar: 'Escuchar',
+  grabar: 'Grabarse',
+  afinar: 'Afinar la voz',
   corregir: 'Corregir errores',
+  listas: 'Armar listas para ensayos y conciertos',
 } as const
 export type Tema = keyof typeof TEMAS
 

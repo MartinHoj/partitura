@@ -15,8 +15,8 @@ it('no usa como título el nombre que pone la cámara', () => {
   expect(tituloDeFotos('Ave verum.jpg')).toBe('Ave verum')
 })
 
-it('arma un PDF cuyo índice apunta a cada objeto', () => {
-  const texto = new TextDecoder('latin1').decode(armarPdf([
+it('arma un PDF cuyo índice apunta a cada objeto', async () => {
+  const texto = new TextDecoder('latin1').decode(await armarPdf([
     { jpeg: new Uint8Array(JPEG), ancho: 1000, alto: 1500 },
     { jpeg: new Uint8Array(JPEG), ancho: 1500, alto: 1000 },
   ]))

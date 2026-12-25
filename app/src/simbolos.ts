@@ -19,3 +19,6 @@ export const SIMBOLOS = {
 } as const
 
 export type Simbolo = keyof typeof SIMBOLOS | 'crescendo' | 'diminuendo'
+
+/** No son un dibujo fijo: se estiran entre dos puntos. */
+export const esRegulador = (s?: string) => s === 'crescendo' || s === 'diminuendo'

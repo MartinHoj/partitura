@@ -6,10 +6,10 @@ import { activar, desactivar, haySincro, sincronizar, useSincro, type EstadoSinc
 
 const contar = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`
 
-function resumir({ obras, marcas, total }: Recuperado): string {
-  if (!obras && !marcas) return `La copia tiene ${contar(total, 'obra', 'obras')} y ya estaba todo en la biblioteca.`
-  const partes = [obras && contar(obras, 'obra', 'obras'), marcas && contar(marcas, 'anotación', 'anotaciones')].filter(Boolean)
-  return `Se ${obras + marcas === 1 ? 'recuperó' : 'recuperaron'} ${partes.join(' y ')}.`
+function resumir({ obras, marcas, listas, total }: Recuperado): string {
+  if (!obras && !marcas && !listas) return `La copia tiene ${contar(total, 'obra', 'obras')} y ya estaba todo en la biblioteca.`
+  const partes = [obras && contar(obras, 'obra', 'obras'), marcas && contar(marcas, 'anotación', 'anotaciones'), listas && contar(listas, 'lista', 'listas')].filter((p) => !!p) as string[]
+  return `Se ${obras + marcas + listas === 1 ? 'recuperó' : 'recuperaron'} ${new Intl.ListFormat('es').format(partes)}.`
 }
 
 /** Hoy, en la hora de la tablet, para el nombre del archivo. */
@@ -45,7 +45,7 @@ function EnLinea() {
   return (
     <section>
       <h2>Copia en línea</h2>
-      <p>Guarda sola las obras y anotaciones, y las lleva a tus otros dispositivos. Se usa con tu cuenta de Google.</p>
+      <p>Guarda sola las obras, las anotaciones y las listas, y las lleva a tus otros dispositivos. Se usa con tu cuenta de Google.</p>
       {estado.activa && <p role="status">{describir(estado)}</p>}
       <div className="fila">
         {(!estado.activa || estado.vencida) && <button className="principal" disabled={quieta} onClick={() => void intentar(activar)}>{estado.vencida ? 'Ingresar' : 'Activar'}</button>}
@@ -105,7 +105,7 @@ export function Copias({ hayObras, alCerrar }: { hayObras: boolean; alCerrar: ()
       <div className="confirmar">
         {haySincro && <EnLinea />}
         <h2>Copia en un archivo</h2>
-        <p>Guarda todas las obras y anotaciones en un solo archivo. Conviene tenerlo también fuera de la tablet.</p>
+        <p>Guarda todas las obras, anotaciones y listas en un solo archivo. Conviene tenerlo también fuera de la tablet.</p>
         <div className="fila">
           <button className={guardado ? '' : 'principal'} disabled={!!ocupada || !hayObras} onClick={() => void guardar()}>Guardar una copia</button>
           <label className={`boton ${ocupada ? 'ocupado' : ''}`}>

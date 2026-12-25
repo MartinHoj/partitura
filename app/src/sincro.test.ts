@@ -44,9 +44,10 @@ async function crearDispositivo() {
   const datos = await import('./datos')
   const sincro = await import('./sincro')
   await datos.listarObras() // Abre su base antes de que se cambie por la otra.
-  return { datos, en: async <T>(tarea: (s: typeof sincro) => Promise<T>) => { usar(); return tarea(sincro) } }
+  return { datos, ajustes, en: async <T>(tarea: (s: typeof sincro) => Promise<T>) => { usar(); return tarea(sincro) } }
 }
 
+const obra = (titulo: string) => ({ titulo, autor: '', version: 'digital' as const, contenido: `<x>${titulo}</x>` })
 const pausa = () => new Promise((r) => setTimeout(r, 3))
 const texto = async (d: { leerArchivo: (id: string, v: 'pdf' | 'digital') => Promise<unknown> }, id: string) => d.leerArchivo(id, 'digital')
 const marca = (id: string, obraId: string) => ({ id, obraId, version: 'pdf' as const, herramienta: 'texto' as const, contenido: id, grosor: 0.1, tramos: [], creada: 1 })
@@ -68,7 +69,9 @@ it('dos dispositivos terminan con lo mismo', async () => {
     expect(new Uint8Array((await d.datos.leerArchivo(uno.id, 'pdf')) as ArrayBuffer)).toEqual(pdf)
     expect(await d.datos.leerMarcas(uno.id)).toMatchObject([{ id: 'm1', contenido: 'm1' }])
     expect(await texto(d.datos, dos.id)).toBe('<x>1</x>')
-    expect(await d.datos.leerPendientes()).toEqual({ obras: [], marcas: [] })
+    expect(await d.datos.leerPendientes()).toEqual({ obras: [], marcas: [], listas: [] })
+    // Reconoce el archivo aunque se haya agregado en el otro.
+    expect(await d.datos.buscarIgual('pdf', pdf.buffer)).toMatchObject({ id: uno.id })
   }
 
   // Sin cambios no se manda nada.
@@ -95,7 +98,7 @@ it('dos dispositivos terminan con lo mismo', async () => {
     expect(await d.datos.leerObra(dos.id)).toMatchObject({ titulo: 'Otro título' })
     expect(await texto(d.datos, dos.id)).toBe('<x>corregida</x>')
     expect((await d.datos.leerMarcas(uno.id)).map((m) => m.id)).toEqual(['m2'])
-    expect(await d.datos.leerPendientes()).toEqual({ obras: [], marcas: [] })
+    expect(await d.datos.leerPendientes()).toEqual({ obras: [], marcas: [], listas: [] })
   }
 
   // Lo que se elimina en uno desaparece del otro.
@@ -112,6 +115,65 @@ it('dos dispositivos terminan con lo mismo', async () => {
   await a.en((s) => s.sincronizar())
   expect(new Uint8Array((await a.datos.leerArchivo(uno.id, 'pdf')) as ArrayBuffer)).toEqual(pdf)
   expect((await a.datos.leerMarcas(uno.id)).map((m) => m.id)).toEqual(['m9'])
+})
+
+it('una lista llega al otro dispositivo en el mismo orden, y gana el último cambio', async () => {
+  const [a, b] = [await crearDispositivo(), await crearDispositivo()]
+  const [uno, dos, tres] = [await a.datos.crearObra(obra('Una')), await a.datos.crearObra(obra('Dos')), await a.datos.crearObra(obra('Tres'))]
+  const { id } = await a.datos.crearLista('Concierto', '2027-04-18')
+  await a.datos.editarLista(id, () => ({ obras: [tres.id, uno.id, dos.id] }))
+  await a.en((s) => s.activar())
+  await b.en((s) => s.activar())
+  const enB = (await b.datos.leerLista(id))!
+  expect(enB.lista).toMatchObject({ nombre: 'Concierto', fecha: '2027-04-18' })
+  expect(enB.obras.map((o) => (o as { titulo: string }).titulo)).toEqual(['Tres', 'Una', 'Dos'])
+  expect((await a.datos.leerPendientes()).listas).toEqual([])
+
+  await a.datos.editarLista(id, () => ({ nombre: 'De A' }))
+  await pausa()
+  await b.datos.editarLista(id, ({ obras }) => ({ obras: obras.toReversed() }))
+  for (const d of [b, a, b]) await d.en((s) => s.sincronizar())
+  for (const d of [a, b]) expect((await d.datos.leerLista(id))!.lista).toMatchObject({ nombre: 'Concierto', obras: [dos.id, uno.id, tres.id] })
+
+  // Una obra eliminada deja de verse, y una lista eliminada se va de los dos.
+  await a.datos.eliminarObra(uno.id)
+  for (const d of [a, b]) await d.en((s) => s.sincronizar())
+  expect((await b.datos.leerLista(id))!.obras).toMatchObject([{ id: dos.id }, { id: tres.id }])
+  await pausa()
+  await b.datos.eliminarLista(id)
+  for (const d of [b, a]) await d.en((s) => s.sincronizar())
+  expect(await a.datos.leerLista(id)).toBeUndefined()
+  expect((await a.datos.listarObras()).map((o) => o.id)).toEqual(expect.arrayContaining([dos.id, tres.id]))
+})
+
+it('si el servidor no entiende las listas, lo demás se guarda igual', async () => {
+  const a = await crearDispositivo()
+  await a.en((s) => s.activar())
+  const { id } = await a.datos.crearObra(obra('Con lista'))
+  await a.datos.crearLista('Ensayo')
+  const nuevo = fetch
+  vi.stubGlobal('fetch', async (url: string, o?: RequestInit) => (String(o?.body).includes('"lista"') ? Response.json({ motivo: 'no_valido', error: 'No entiende.' }, { status: 422 }) : nuevo(url, o)))
+  await a.en((s) => s.sincronizar())
+  expect(await a.datos.leerPendientes()).toMatchObject({ obras: [], listas: [{ nombre: 'Ensayo' }] })
+  vi.stubGlobal('fetch', nuevo)
+  await a.en((s) => s.sincronizar())
+  expect((await a.datos.leerPendientes()).listas).toEqual([])
+  expect(await a.datos.leerObra(id)).toMatchObject({ pendiente: false })
+})
+
+it('al actualizar la app llegan las listas que la versión anterior pasó de largo', async () => {
+  const [a, b] = [await crearDispositivo(), await crearDispositivo()]
+  await b.en((s) => s.activar())
+  const { id } = await a.datos.crearLista('De antes')
+  await a.en((s) => s.activar())
+  // La versión anterior avanzaba igual, y no guardaba que las recibió.
+  const cuenta = JSON.parse(a.ajustes.get('sincro')!)
+  b.ajustes.set('sincro', JSON.stringify({ ...JSON.parse(b.ajustes.get('sincro')!), desde: cuenta.desde, conListas: undefined }))
+  await b.en((s) => s.sincronizar())
+  expect((await b.datos.leerLista(id))?.lista.nombre).toBe('De antes')
+  pedidos = []
+  await b.en((s) => s.sincronizar())
+  expect(pedidos).toEqual([`GET /cambios?desde=${cuenta.desde}`])
 })
 
 it('con una obra abierta manda lo suyo y no recibe', async () => {

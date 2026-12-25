@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import * as datos from './datos'
-import type { Archivo, MarcaGuardada, Obra, Version } from './datos'
+import type { Archivo, Lista, MarcaGuardada, Obra, Version } from './datos'
 import { pedirCredencial } from './ingreso'
 
 /** La función de Neon. Con la dirección vacía, la app funciona igual pero sin copia en línea. */
@@ -17,6 +17,8 @@ interface Cuenta {
   llave: string
   /** Hasta qué cambio se recibió. */
   desde: number
+  /** Ya recibió las listas. Una app anterior las pasó de largo: hay que pedir todo una vez más. */
+  conListas?: true
   ultima?: number
 }
 
@@ -36,7 +38,7 @@ export class Rechazo extends Error {
   }
 }
 
-interface Registro { tipo: 'obra' | 'marca'; id: string; obra: string; cambiada: number; borrada: boolean; datos: Record<string, unknown> }
+interface Registro { tipo: 'obra' | 'marca' | 'lista'; id: string; obra: string; cambiada: number; borrada: boolean; datos: Record<string, unknown> }
 
 const leerCuenta = (): Cuenta | undefined => JSON.parse(localStorage.getItem(GUARDADO) ?? 'null') ?? undefined
 const guardarCuenta = (c: Cuenta) => localStorage.setItem(GUARDADO, JSON.stringify(c))
@@ -74,7 +76,7 @@ export async function activar(): Promise<void> {
   const anterior = leerCuenta()
   if (anterior && anterior.cuenta !== cuenta) throw new Error('Este dispositivo ya usa la copia en línea con otra cuenta. Para cambiarla, primero tocá “Dejar de usar”.')
   if (!anterior) await datos.marcarTodoPendiente()
-  guardarCuenta({ desde: 0, ...anterior, cuenta, llave })
+  guardarCuenta({ ...(anterior ?? { desde: 0, conListas: true }), cuenta, llave })
   avisar({ activa: true, aviso: undefined })
   await sincronizar()
 }
@@ -135,7 +137,9 @@ function explicar(e: unknown): string {
 const leyendo = () => !!(history.state as { obra?: string } | null)?.obra
 
 async function ronda(): Promise<string | undefined> {
-  const { llave } = leerCuenta()!
+  const guardada = leerCuenta()!
+  if (!guardada.conListas) guardarCuenta({ ...guardada, desde: 0, conListas: true })
+  const { llave } = guardada
   const desde = () => leerCuenta()?.desde ?? 0
   const avanzar = (hasta: number) => {
     const cuenta = leerCuenta()
@@ -149,42 +153,45 @@ async function ronda(): Promise<string | undefined> {
       if (registro.tipo === 'obra') await recibirObra(registro, llave)
     }
     await datos.recibirMarcas(r.registros.filter((x) => x.tipo === 'marca').map(aMarca))
+    await datos.recibirListas(r.registros.filter((x) => x.tipo === 'lista').map(aLista))
     avanzar(r.hasta)
     mas = r.mas
   }
 
   let aviso: string | undefined
-  const { obras, marcas } = await datos.leerPendientes()
-  const listas: Obra[] = []
+  const { obras, marcas, listas } = await datos.leerPendientes()
+  const subidas: Obra[] = []
   for (const o of obras) {
     try {
       for (const a of o.borrada ? [] : await datos.archivosPorSubir(o.id)) {
         await llamar('PUT', `/archivos/${o.id}/${a.version}?cambiado=${a.cambiado}`, llave, typeof a.contenido === 'string' ? new TextEncoder().encode(a.contenido) : a.contenido)
         await datos.marcarSubido(a)
       }
-      listas.push(o)
+      subidas.push(o)
     } catch (e) {
       // Un archivo que no entra no frena a los demás.
       if (!(e instanceof Rechazo && e.estado === 413)) throw e
       aviso = `“${o.titulo}” no se pudo guardar en línea. ${e.message}`
     }
   }
-  const sinEnviar = new Set(obras.filter((o) => !listas.includes(o)).map((o) => o.id))
+  const sinEnviar = new Set(obras.filter((o) => !subidas.includes(o)).map((o) => o.id))
   const cambios = [
-    ...listas.map((obra) => ({ obra, registro: deObra(obra) })),
+    ...subidas.map((obra) => ({ obra, registro: deObra(obra) })),
     ...marcas.filter((m) => !sinEnviar.has(m.obraId)).map((marca) => ({ marca, registro: deMarca(marca) })),
   ]
-  for (let i = 0; i < cambios.length; i += POR_VEZ) {
-    const tanda = cambios.slice(i, i + POR_VEZ)
+  // Las listas van aparte: un servidor sin actualizar las rechaza, y eso no tiene que frenar lo demás.
+  for (const tanda of [...enTandas(cambios), ...enTandas(listas.map((lista) => ({ lista, registro: deLista(lista) })))]) {
     const r = await pedir<{ aceptados: string[]; hasta: number }>('POST', '/cambios', llave, JSON.stringify({ desde: desde(), registros: tanda.map((c) => c.registro) }))
     const aceptados = new Set(r.aceptados)
     const si = tanda.filter((c) => aceptados.has(c.registro.id))
-    await datos.confirmarEnvio(si.flatMap((c) => ('obra' in c ? [c.obra] : [])), si.flatMap((c) => ('marca' in c ? [c.marca] : [])))
+    await datos.confirmarEnvio(si.flatMap((c) => ('obra' in c ? [c.obra] : [])), si.flatMap((c) => ('marca' in c ? [c.marca] : [])), si.flatMap((c) => ('lista' in c ? [c.lista] : [])))
     avanzar(r.hasta)
     if (si.length < tanda.length && !leyendo()) otraVez = true // Llegó algo de otro dispositivo en el medio.
   }
   return aviso
 }
+
+const enTandas = <T>(todos: T[]): T[][] => Array.from({ length: Math.ceil(todos.length / POR_VEZ) }, (_, i) => todos.slice(i * POR_VEZ, (i + 1) * POR_VEZ))
 
 async function recibirObra(registro: Registro, llave: string): Promise<void> {
   const obra = aObra(registro)
@@ -212,18 +219,18 @@ async function recibirObra(registro: Registro, llave: string): Promise<void> {
 
 /** Por dónde iba y el tamaño quedan en cada dispositivo. */
 export function deObra(o: Obra): Registro {
-  const { titulo, autor, archivos, creada, salteadas, conMusica, revisados, lectura: { semitonos, partes, ocultos } } = o
-  const contenido = o.borrada ? {} : { titulo, autor, archivos, creada, salteadas, conMusica, revisados, semitonos, partes, ocultos }
+  const { titulo, autor, archivos, creada, salteadas, conMusica, revisados, huellas, lectura } = o
+  const contenido = o.borrada ? {} : { titulo, autor, archivos, creada, salteadas, conMusica, revisados, huellas, ...datos.compartido(lectura) }
   return { tipo: 'obra', id: o.id, obra: o.id, cambiada: o.cambiada, borrada: !!o.borrada, datos: contenido }
 }
 
 export function aObra({ id, cambiada, borrada, datos: d }: Registro): Obra {
-  const { titulo = '', autor = '', archivos = {}, creada = cambiada, salteadas, conMusica, revisados, semitonos = 0, partes, ocultos } =
-    d as Partial<Obra> & Partial<Pick<Obra['lectura'], 'semitonos' | 'partes' | 'ocultos'>>
+  const { titulo = '', autor = '', archivos = {}, creada = cambiada, salteadas, conMusica, revisados, huellas, semitonos = 0, partes, ocultos, miParte, nota } =
+    d as Partial<Obra> & Partial<Pick<Obra['lectura'], 'semitonos' | 'partes' | 'ocultos' | 'miParte' | 'nota'>>
   const version: Version = archivos.digital && !archivos.pdf ? 'digital' : 'pdf'
   return {
-    id, titulo, autor, archivos: { ...archivos }, creada, abierta: cambiada, cambiada, borrada: borrada || undefined, salteadas, conMusica, revisados,
-    lectura: { version, paginaPdf: 1, zoomPdf: 1, compas: '', tamano: 45, semitonos, partes, ocultos },
+    id, titulo, autor, archivos: { ...archivos }, creada, abierta: cambiada, cambiada, borrada: borrada || undefined, salteadas, conMusica, revisados, huellas,
+    lectura: { version, paginaPdf: 1, zoomPdf: 1, compas: '', tamano: 45, semitonos, partes, ocultos, miParte, nota },
   }
 }
 
@@ -232,6 +239,12 @@ function deMarca({ id, obraId, cambiada, borrada, pendiente: _, ...resto }: Marc
 }
 
 const aMarca = ({ id, obra, cambiada, borrada, datos: d }: Registro) => ({ ...d, id, obraId: obra, cambiada, borrada: borrada || undefined }) as MarcaGuardada
+
+function deLista({ id, cambiada, borrada, pendiente: _, ...resto }: Lista): Registro {
+  return { tipo: 'lista', id, obra: id, cambiada, borrada: !!borrada, datos: resto }
+}
+
+const aLista = ({ id, cambiada, borrada, datos: d }: Registro) => ({ ...d, id, cambiada, borrada: borrada || undefined }) as Lista
 
 // ---------------------------------------------------------------- cuándo
 

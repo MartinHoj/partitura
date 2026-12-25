@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { anclar, distanciaATrazo, fijar, ubicar, type Caja, type Punto } from './anclas'
 import type { Marca } from './datos'
-import { SIMBOLOS, type Simbolo } from './simbolos'
+import { esRegulador, SIMBOLOS, type Simbolo } from './simbolos'
 
 export type Herramienta = 'leer' | Marca['herramienta'] | 'borrador'
 export type Trazo = Pick<Marca, 'herramienta' | 'grosor' | 'tramos' | 'contenido'>
@@ -37,6 +37,8 @@ interface Props extends Anotar {
   dudosos?: string[]
   /** El compás que se escucha o que se está eligiendo. */
   senalado?: string
+  /** El primer y el último compás de lo que se repite, contados desde 1. */
+  tramo?: [number, number]
   style?: CSSProperties
   /** La música, en papel transparente: se dibuja encima de las marcas. */
   children: ReactNode
@@ -54,7 +56,6 @@ interface EnCurso {
 }
 
 const esTrazo = (h: Herramienta) => h === 'resaltador' || h === 'lapiz'
-const esRegulador = (s?: string) => s === 'crescendo' || s === 'diminuendo'
 
 /** El alto de un texto o símbolo. En el PDF no se sabe cuánto mide un pentagrama: la hoja es una sola caja. */
 function altoRelativo(h: Herramienta, caja: Caja): number {
@@ -62,7 +63,7 @@ function altoRelativo(h: Herramienta, caja: Caja): number {
   return h === 'texto' ? (esHoja ? 20 / caja.alto : 0.65) : esHoja ? 34 / caja.alto : 1.1
 }
 
-export function Hoja({ cajas, dudosos, senalado, style, children, herramienta, simbolo, marcas, alTrazar, alMover, alEscribir, alBorrar, alMedir }: Props) {
+export function Hoja({ cajas, dudosos, senalado, tramo, style, children, herramienta, simbolo, marcas, alTrazar, alMover, alEscribir, alBorrar, alMedir }: Props) {
   const hoja = useRef<HTMLDivElement>(null)
   const lienzo = useRef<HTMLCanvasElement>(null)
   const enCurso = useRef<EnCurso | null>(null)
@@ -221,6 +222,7 @@ export function Hoja({ cajas, dudosos, senalado, style, children, herramienta, s
         {dudosos && cajas.filter((c) => dudosos.includes(c.compas)).map((c) => (
           <rect key={`${c.compas} ${c.pentagrama}`} className="dudoso" x={c.x} y={c.y - c.alto * 0.25} width={c.ancho} height={c.alto * 1.5} />
         ))}
+        {tramo && <Repite cajas={cajas} tramo={tramo} />}
         <Senal cajas={cajas.filter((c) => c.compas === senalado)} />
         {marcas.map((m) => <Dibujo key={m.id} id={m.id} marca={enMano?.id === m.id ? enMano : m} cajas={cajas} />)}
         {enMano && !enMano.id && <Dibujo marca={enMano} cajas={cajas} />}
@@ -240,7 +242,26 @@ function Senal({ cajas }: { cajas: Caja[] }) {
   return <rect className="senalado" x={primera.x} y={primera.y - aire} width={primera.ancho} height={ultima.y + ultima.alto - primera.y + 2 * aire} rx="6" />
 }
 
-function Dibujo({ id, marca, cajas }: { id?: string; marca: Trazo; cajas: Caja[] }) {
+/** Una franja sobre los compases que se repiten, con una barra al principio y otra al final. */
+function Repite({ cajas, tramo: [desde, hasta] }: { cajas: Caja[]; tramo: [number, number] }) {
+  const compases = new Set(cajas.map((c) => Number(c.compas.slice(1))).filter((n) => n >= desde && n <= hasta))
+  return [...compases].map((n) => {
+    const suyas = cajas.filter((c) => c.compas === `c${n}`)
+    const [arriba, abajo] = [suyas[0]!, suyas.at(-1)!]
+    const aire = arriba.alto * 0.5
+    const [y, alto] = [arriba.y - aire, abajo.y + abajo.alto - arriba.y + 2 * aire]
+    return (
+      <g key={n} className="repite">
+        <rect x={arriba.x} y={y} width={arriba.ancho} height={alto} />
+        {n === desde && <rect className="borde" x={arriba.x} y={y} width="5" height={alto} />}
+        {n === hasta && <rect className="borde" x={arriba.x + arriba.ancho - 5} y={y} width="5" height={alto} />}
+      </g>
+    )
+  })
+}
+
+/** Una anotación. También se usa para exportar. */
+export function Dibujo({ id, marca, cajas }: { id?: string; marca: Trazo; cajas: Caja[] }) {
   return (
     <g data-marca={id} className={marca.herramienta}>
       {marca.tramos.map((tramo, i) => {

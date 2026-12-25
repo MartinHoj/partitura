@@ -27,6 +27,25 @@ export function leerPartes(musicxml: string): Parte[] {
   })
 }
 
+/** La parte que seguramente canta: la que tiene letra o nombre de voz. `antes` es la que eligió en otra obra. */
+export function proponerParte(musicxml: string, partes: Parte[], antes?: string): Parte | undefined {
+  const conLetra = new Set([...musicxml.matchAll(PARTE)].filter(([, , , , musica]) => musica!.includes('<lyric')).map(([, , , id]) => id))
+  return partes.find((p) => p.nombre === antes)
+    ?? partes.find((p) => conLetra.has(p.id) && esCantada(p.nombre))
+    ?? partes.find((p) => conLetra.has(p.id))
+    ?? partes.find((p) => esCantada(p.nombre))
+    ?? partes[0]
+}
+
+/** Si en la parte hay notas juntas, como soprano y contralto en un mismo pentagrama. */
+export function tieneDosVoces(musicxml: string, id: string): boolean {
+  const musica = [...musicxml.matchAll(PARTE)].find((p) => p[3] === id)?.[4] ?? ''
+  return musica.includes('<chord') || new Set([...musica.matchAll(/<voice>\s*(\w+)/g)].map(([, v]) => v)).size > 1
+}
+
+const VOCES = /vo[zc]|sopran|contralt|\balto|tenor|bar[ií]t|\bbajo|\bbass\b|coro|choir|canto|cant|solista/i
+export const esCantada = (nombre: string) => VOCES.test(nombre)
+
 const visibles = (partes: Parte[], ajustes: Ajustes) => {
   const quedan = partes.filter((p) => !ajustes[p.id]?.oculta)
   return quedan.length ? quedan : partes

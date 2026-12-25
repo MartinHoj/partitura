@@ -1,3 +1,4 @@
+import { escribirPdf } from './escribirPdf'
 import { tituloDeArchivo } from './importar'
 
 /** Alcanza para leer bien una hoja A4 y no hace un archivo enorme. */
@@ -54,44 +55,11 @@ async function achicar(foto: Blob): Promise<Pagina> {
 }
 
 /** Un PDF con una foto por página. Guarda el JPEG tal cual, sin volver a comprimirlo. */
-export function armarPdf(paginas: Pagina[]): ArrayBuffer {
-  const partes: Uint8Array[] = []
-  const lugares: number[] = []
-  let largo = 0
-  const escribir = (s: string | Uint8Array) => {
-    const b = typeof s === 'string' ? new TextEncoder().encode(s) : s
-    partes.push(b)
-    largo += b.length
-  }
-  const objeto = (n: number, ...contenido: (string | Uint8Array)[]) => {
-    lugares[n] = largo
-    escribir(`${n} 0 obj\n`)
-    contenido.forEach(escribir)
-    escribir('\nendobj\n')
-  }
-  escribir('%PDF-1.4\n')
-  objeto(1, '<< /Type /Catalog /Pages 2 0 R >>')
-  objeto(2, `<< /Type /Pages /Count ${paginas.length} /Kids [${paginas.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] >>`)
-  paginas.forEach(({ jpeg, ancho, alto }, i) => {
-    const n = 3 + 3 * i
-    // Una hoja acostada tiene el largo de la A4.
-    const puntos = ancho > alto ? 842 : ANCHO
-    const medidas = `${puntos} ${((puntos * alto) / ancho).toFixed(2)}`
-    const dibujo = `q ${medidas.replace(' ', ' 0 0 ')} 0 0 cm /F Do Q`
-    objeto(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${medidas}] /Resources << /XObject << /F ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`)
-    objeto(n + 1, `<< /Type /XObject /Subtype /Image /Width ${ancho} /Height ${alto} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`, jpeg, '\nendstream')
-    objeto(n + 2, `<< /Length ${dibujo.length} >>\nstream\n${dibujo}\nendstream`)
-  })
-  const indice = largo
-  const total = 3 + 3 * paginas.length
-  escribir(`xref\n0 ${total}\n0000000000 65535 f \n${lugares.slice(1).map((l) => `${String(l).padStart(10, '0')} 00000 n \n`).join('')}`)
-  escribir(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${indice}\n%%EOF\n`)
-
-  const pdf = new Uint8Array(largo)
-  let lugar = 0
-  for (const p of partes) {
-    pdf.set(p, lugar)
-    lugar += p.length
-  }
-  return pdf.buffer
+export async function armarPdf(paginas: Pagina[]): Promise<ArrayBuffer> {
+  const partes: BlobPart[] = []
+  const pdf = escribirPdf((t) => void partes.push(t as Uint8Array<ArrayBuffer>))
+  // Una hoja acostada tiene el largo de la A4.
+  for (const p of paginas) await pdf.pagina({ ...p, puntos: p.ancho > p.alto ? 842 : ANCHO })
+  await pdf.terminar()
+  return new Blob(partes).arrayBuffer()
 }

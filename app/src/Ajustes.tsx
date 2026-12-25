@@ -5,7 +5,7 @@ const claves = <T extends object>(o: T) => Object.keys(o) as (keyof T)[]
 
 export function Ajustes({ alCerrar }: { alCerrar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null)
-  const [{ tema, color, papelBlanco }, cambiar] = useAspecto()
+  const [{ tema, color, papelBlanco, sinNota, mediaPagina }, cambiar] = useAspecto()
 
   useEffect(() => {
     if (!dialogo.current!.open) dialogo.current!.showModal()
@@ -42,6 +42,21 @@ export function Ajustes({ alCerrar }: { alCerrar: () => void }) {
             </div>
           </section>
         )}
+        <section>
+          <h2>Pasar de página</h2>
+          <div className="opciones" role="group" aria-label="Pasar de página">
+            {opcion({ mediaPagina: false }, !mediaPagina, 'Entera')}
+            {opcion({ mediaPagina: true }, !!mediaPagina, 'De a media')}
+          </div>
+          {mediaPagina && <p>Primero cambia la mitad de arriba. Con otro toque, la de abajo.</p>}
+        </section>
+        <section>
+          <h2>Botón para dar la nota</h2>
+          <div className="opciones" role="group" aria-label="Botón para dar la nota">
+            {opcion({ sinNota: false }, !sinNota, 'A la vista')}
+            {opcion({ sinNota: true }, !!sinNota, 'Oculto')}
+          </div>
+        </section>
         <div className="fila">
           <span className="espacio" />
           <button onClick={() => dialogo.current!.close()}>Cerrar</button>

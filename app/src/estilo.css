@@ -29,17 +29,17 @@
 :root, [data-hoja='claro'] {
   --papel: #fff; --tinta: #000; --tinta-tenue: #6d675b;
   --marca: #c81e3a; --resaltador: #ffd400; --resaltado: 0.55;
-  --elegida: #0b62d6; --senalado: 0.16; --dudosa: #d9700f;
+  --elegida: #0b62d6; --senalado: 0.16; --dudosa: #d9700f; --pintada: #a21caf;
 }
 [data-hoja='sepia'] {
   --papel: #f8eed9; --tinta: #2b1f12; --tinta-tenue: #685740;
   --marca: #b3122f; --resaltador: #ffc61a; --resaltado: 0.6;
-  --elegida: #0a55bd; --senalado: 0.18; --dudosa: #b85a00;
+  --elegida: #0a55bd; --senalado: 0.18; --dudosa: #b85a00; --pintada: #931a9e;
 }
 [data-hoja='oscuro'], [data-hoja='negro'] {
   --papel: #1b1a18; --tinta: #ebe7de; --tinta-tenue: #a8a193;
   --marca: #ff7285; --resaltador: #ffd400; --resaltado: 0.38;
-  --elegida: #74b0ff; --senalado: 0.3; --dudosa: #ff9b40;
+  --elegida: #74b0ff; --senalado: 0.3; --dudosa: #ff9b40; --pintada: #e79bff;
 }
 [data-hoja='negro'] { --papel: #000; --tinta: #f2f2f2; --tinta-tenue: #a6a6a6; }
 /* De cada color, un tono para los fondos claros, uno para los botones sobre fondo oscuro y uno para los títulos sobre fondo oscuro. */
@@ -88,7 +88,7 @@ p { margin: 0; }
 .biblioteca > * { max-width: 760px; margin-inline: auto; }
 .biblioteca > ul[role='alert'] { padding: 0 0 10px; list-style: none; overflow-wrap: anywhere; }
 .vacia { display: grid; justify-items: center; gap: 12px; padding: 18vh 16px 0; text-align: center; }
-input[type='search'], form input:not([type='file']) {
+input[type='search'], form input:not([type='file']), .datosDeLista input {
   display: block; width: 100%; min-height: 44px; padding: 0 12px; font: inherit; color: inherit;
   background: var(--control); border: 1px solid var(--borde); border-radius: 8px;
 }
@@ -98,11 +98,30 @@ input[type='search'], form input:not([type='file']) {
 .obra > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .obra strong { font-size: 18px; font-weight: 600; }
 .obra span { font-size: 14px; color: var(--tenue); }
-.obras li > button:last-child { min-height: 64px; }
+.obras li > button:not(.obra) { min-height: 64px; }
+.numerada { display: grid; grid-template-columns: 34px 1fr; justify-items: start; align-content: center; column-gap: 4px; }
+.numerada > b { grid-row: span 2; align-self: center; justify-self: center; font-size: 18px; font-variant-numeric: tabular-nums; color: var(--tenue); }
+.numerada[aria-pressed='true'] > * { color: inherit; }
+.obra[aria-current] { border-color: var(--titulo); box-shadow: inset 4px 0 0 var(--titulo); }
+.pestanas { margin-bottom: 10px; }
+.pestanas > button { flex: 1; }
+.centrada { justify-content: center; }
+.tenue { color: var(--tenue); }
+.datosDeLista { display: flex; flex-wrap: wrap; gap: 10px; }
+.datosDeLista > label { display: grid; gap: 4px; font-size: 14px; }
+.datosDeLista > label:first-child { flex: 1; min-width: 200px; }
+.datosDeLista input { min-width: 170px; font-size: 16px; }
+.elegirObras[open] { display: flex; flex-direction: column; gap: 10px; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); }
+.elegirObras > .obras { flex: 1; min-height: 0; margin: 0; overflow-y: auto; }
+.puesto { font-size: 14px; color: var(--tenue); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Al pasar sola a otra obra, su título se destaca un momento. No tapa la música. */
+.llega { border-radius: 6px; animation: llega 3s ease-out; }
+@keyframes llega { 0%, 60% { color: #fff; background: var(--principal); box-shadow: 0 0 0 6px var(--principal); } }
 
 dialog { width: min(440px, calc(100vw - 32px)); padding: 18px; border: 0; border-radius: 12px; color: inherit; background: var(--ventana); }
 dialog:focus { outline: none; }
 dialog::backdrop { background: var(--velo); }
+.espera { inset: auto 0 24px; width: fit-content; max-width: calc(100vw - 32px); margin: 0 auto; padding: 12px 16px; border: 0; border-radius: 12px; color: #fff; background: var(--principal); }
 form, .confirmar { display: grid; gap: 14px; }
 .confirmar section { display: contents; }
 h2 { margin: 0; font-size: 18px; }
@@ -140,7 +159,13 @@ main { position: relative; flex: 1; min-height: 0; overflow: hidden; color: var(
 .marco { position: relative; flex: 1; min-height: 0; display: flex; }
 .rollo { overflow: auto; display: grid; color: var(--texto); background: var(--mesa); }
 .hoja { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
-.rollo .hoja { position: relative; inset: auto; margin: auto; background: var(--papel); }
+.recorte { position: relative; overflow: hidden; margin: auto; background: var(--papel); }
+.rollo .hoja { inset: auto; }
+.desdeArriba > .recorte { margin: 0 auto auto; }
+/* La mitad de arriba de la página que sigue, sobre la actual. */
+.arriba { position: absolute; inset: 0 0 auto; overflow: hidden; background: var(--papel); box-shadow: 0 2px 0 var(--principal); }
+.arriba > div { overflow: hidden; }
+.completa { position: relative; }
 .rollo .hoja.leer { touch-action: pan-x pan-y; }
 .musica, .capa, .papel { position: absolute; inset: 0; width: 100%; height: 100%; }
 .musica > svg, .papel > canvas { display: block; }
@@ -153,10 +178,22 @@ main { position: relative; flex: 1; min-height: 0; overflow: hidden; color: var(
 .resaltador > canvas.capa, g.resaltador { opacity: var(--resaltado); }
 .numero { position: absolute; right: 10px; bottom: 6px; font-size: 14px; color: var(--tinta-tenue); pointer-events: none; }
 .tiempos {
-  position: absolute; left: 10px; bottom: calc(10px + var(--safe-area-inset-bottom, 0px)); margin: 0; padding: 10px 12px; display: grid; grid-template-columns: auto auto;
+  position: absolute; left: 10px; bottom: calc(68px + var(--safe-area-inset-bottom, 0px)); margin: 0; padding: 10px 12px; display: grid; grid-template-columns: auto auto;
   gap: 4px 12px; background: var(--texto); color: var(--fondo); border-radius: 8px; font-size: 14px; pointer-events: none;
 }
 .tiempos dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.darLaNota { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.darLaNota > button {
+  width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 22px; user-select: none; touch-action: manipulation;
+  background: color-mix(in srgb, var(--control) 88%, transparent);
+}
+.dada { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; color: var(--texto); background: var(--ventana); border: 1px solid var(--borde); border-radius: 12px; box-shadow: 0 4px 16px var(--sombra); }
+.dada output { font-size: 22px; font-weight: 600; }
+.notas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.notas button { min-height: 52px; font-size: 18px; }
+.tilde { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.tilde input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--principal); }
 
 /* En su propia capa: si no, Android deja sin dibujar una franja del PDF al lado de la sombra. */
 .globo {
@@ -167,14 +204,55 @@ main { position: relative; flex: 1; min-height: 0; overflow: hidden; color: var(
 .globo button { min-height: 52px; }
 .capa text { font-family: system-ui, sans-serif; font-weight: 500; }
 .dudoso { fill: #f08a24; opacity: 0.28; }
+/* Las barras quedan debajo de la música, como las marcas. */
+.repite { fill: var(--elegida); fill-opacity: calc(var(--senalado) * 0.45); }
+.repite .borde { fill-opacity: 0.8; }
 .senalado { fill: var(--elegida); opacity: var(--senalado); }
-.cual { min-width: 92px; font-variant-numeric: tabular-nums; }
+.escucha { gap: 6px; }
+.escucha > [data-atras] { margin-left: auto; }
+.cual { min-width: 80px; font-variant-numeric: tabular-nums; }
+.senal { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; background: #e02424; }
+.principal .senal { width: 12px; height: 12px; margin-right: 8px; box-shadow: 0 0 0 2px #fff; }
+.grabando { display: inline-flex; align-items: center; min-width: 118px; font-weight: 600; }
+.grabando .senal { margin-right: 8px; animation: late 1.4s ease-in-out infinite; }
+@keyframes late { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .grabando .senal { animation: none; } }
+.afinador { display: grid; }
+.afinador .nota { min-width: 64px; font-size: 30px; line-height: 44px; text-align: center; }
+.afinador .juicio { min-width: 66px; }
+.aguja { position: relative; flex: 1; min-width: 110px; height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--linea) 32%, color-mix(in srgb, var(--titulo) 45%, var(--linea)) 0 68%, var(--linea) 0); }
+.aguja::before { content: ''; position: absolute; top: -8px; left: calc(50% + var(--desvio, 0) * 100%); width: 6px; height: 30px; margin-left: -3px; border-radius: 3px; background: var(--texto); transition: left 80ms linear; }
+.aguja.bien::before { background: var(--titulo); }
+.aguja.quieta::before { opacity: 0; }
+.nivel { flex: 1; max-width: 220px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--titulo) calc(var(--nivel, 0) * 100%), var(--linea) 0); }
+.escucha .lugar { flex: 1; width: auto; min-width: 90px; }
+.tiempo { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.grabaciones { grid-template-columns: minmax(0, 1fr); max-height: 40vh; margin: 0; overflow-y: auto; }
+.grabaciones .obra span { white-space: normal; }
 .globo.volumenes { display: block; width: min(420px, calc(100% - 20px)); max-height: 50vh; overflow-y: auto; }
-.volumenes label { display: grid; grid-template-columns: minmax(70px, 130px) 1fr 40px; align-items: center; gap: 12px; min-height: 48px; }
+.globo.resumen { grid-template-columns: minmax(0, 1fr); width: min(460px, calc(100% - 20px)); max-height: 50vh; overflow-y: auto; }
+.globo[hidden] { display: none; }
+.resumen .obras { grid-template-columns: minmax(0, 1fr); margin: 0; }
+.resumen .obra span { white-space: normal; }
+.volumenes label, .volumenes .linea { display: grid; grid-template-columns: minmax(70px, 130px) 1fr 40px; align-items: center; gap: 12px; min-height: 48px; }
+.volumenes .grupo { grid-column: 2 / -1; }
+.volumenes .grupo button { flex: auto; padding: 0 8px; white-space: nowrap; }
+.volumenes hr { margin: 8px 0; border: 0; border-top: 1px solid var(--linea); }
 .volumenes span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .volumenes output { min-width: 0; text-align: right; }
 input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--titulo); }
 .partes { display: grid; gap: 6px; max-height: 42vh; overflow-y: auto; padding: 4px 0; }
+.comoTeQueda { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--linea); }
+.comoTeQueda p { margin: 0; }
+.extremo > span { flex: 1; }
+.extremo .nota { min-width: 84px; }
+.piano { display: block; width: 100%; }
+.piano rect { fill: #fff; stroke: #8a8478; stroke-width: 0.6; }
+.piano .negra { fill: #57534b; }
+.piano .dentro { fill: #9db7e6; }
+.piano .negra.dentro { fill: #27406b; }
+.piano circle { fill: #1f1d1a; }
+.piano text { font-size: 11px; fill: var(--tenue); }
 .partes strong, .partes .ver { min-width: 150px; justify-content: flex-start; }
 select { min-height: 44px; padding: 0 8px; font: inherit; color: inherit; background: var(--control); border: 1px solid var(--borde); border-radius: 8px; }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -195,6 +273,8 @@ select { min-height: 44px; padding: 0 8px; font: inherit; color: inherit; backgr
 .campo { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 .campo input { width: 130px; min-height: 44px; padding: 0 10px; font: inherit; font-size: 16px; color: inherit; background: var(--control); border: 1px solid var(--borde); border-radius: 8px; }
 .elegida, .elegida * { color: var(--elegida); fill: var(--elegida); stroke: var(--elegida); }
+.pintada, .pintada * { color: var(--pintada); fill: var(--pintada); stroke: var(--pintada); }
+.pintada .notehead { stroke-width: 60px; }
 .dudosa > .staff > path { stroke: var(--dudosa); }
 @media (orientation: landscape) {
   .corrector { grid-template: minmax(0, 1fr) fit-content(70%) / minmax(0, 1fr) minmax(0, 1fr); }

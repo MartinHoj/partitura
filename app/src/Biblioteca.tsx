@@ -1,43 +1,43 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent } from 'react'
+import { agregar, importar } from './agregar'
 import { Ajustes } from './Ajustes'
 import { nombrarPaginas, resumir } from './AvisosDeConversion'
 import { Ayuda } from './Ayuda'
+import { Compartir } from './Compartir'
 import { detener, useConversion } from './conversion'
 import { Copias } from './Copias'
 import * as datos from './datos'
 import { versionesDe, type Obra } from './datos'
 import { explicar } from './errores'
-import { agrupar, esFoto, fotosAPdf, tituloDeFotos } from './fotos'
-import { interpretar, type Importado } from './importar'
 import { NOMBRE_VERSION } from './Lector'
-import { abrir } from './motor'
-import { abrirPdf } from './pdf'
+import { ObraRecibida } from './ObraRecibida'
+import { ObraRepetida } from './ObraRepetida'
+import { cuandoNoHayCuadros, type Recibido } from './recibidos'
+import { Listas } from './Listas'
 import { sincronizar, useSincro } from './sincro'
+import { simplificar } from './texto'
 
 const EJEMPLO = 'ejemplos/himno-a-la-alegria.musicxml'
 
-async function leer(archivos: File[]): Promise<Importado> {
-  const [archivo] = archivos as [File]
-  if (await esFoto(archivo)) return { titulo: tituloDeFotos(archivo.name), autor: '', version: 'pdf', contenido: await fotosAPdf(archivos) }
-  return interpretar(archivo.name, new Uint8Array(await archivo.arrayBuffer()))
+interface Props {
+  /** Se ven las listas en lugar de las obras. */
+  enListas: boolean
+  alCambiar: (enListas: boolean) => void
+  alAbrir: (id: string) => void
+  alAbrirLista: (id: string) => void
+  /** Lo que mandó otra app y falta agregar. */
+  recibido?: Recibido
+  alTomar: () => void
 }
 
-/** Lee un archivo, o varias fotos de una misma obra, y comprueba que se pueda mostrar antes de guardarlo. */
-async function importar(archivos: File[]): Promise<Importado> {
-  const leido = await leer(archivos)
-  if (typeof leido.contenido === 'string') await abrir(leido.contenido, { ancho: 800, alto: 1200, tamano: 45, semitonos: 0 }, '')
-  else (await abrirPdf(leido.contenido)).cerrar()
-  return leido
-}
-
-const simplificar = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-
-export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
+export function Biblioteca({ enListas, alCambiar, alAbrir, alAbrirLista, recibido, alTomar }: Props) {
   const [obras, setObras] = useState<Obra[]>()
   const [busqueda, setBusqueda] = useState('')
   const [ocupada, setOcupada] = useState(false)
   const [fallas, setFallas] = useState<string[]>([])
   const [editada, setEditada] = useState<Obra>()
+  const [repetida, setRepetida] = useState<ComponentProps<typeof ObraRepetida>>()
+  const [llegada, setLlegada] = useState<ComponentProps<typeof ObraRecibida>>()
   const [enCopias, setEnCopias] = useState(false)
   const [enAyuda, setEnAyuda] = useState(false)
   const [enAjustes, setEnAjustes] = useState(false)
@@ -47,31 +47,38 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
   useEffect(() => void recargar(), [ultima])
   useEffect(() => void sincronizar(), [])
 
-  async function agregar(archivos: File[]) {
-    if (!archivos.length) return
+  async function sumar(archivos: File[], fallasPrevias: string[] = []) {
+    alCambiar(false)
+    if (!archivos.length) return setFallas(fallasPrevias)
     setOcupada(true)
     setFallas([])
     // En la web, evita que el navegador borre la biblioteca si falta espacio.
     void navigator.storage?.persist?.()
-    const nuevas: Obra[] = []
-    const errores: string[] = []
-    const grupos = await agrupar(archivos)
-    for (const grupo of grupos) {
-      try {
-        nuevas.push(await datos.crearObra(await importar(grupo)))
-      } catch (e) {
-        errores.push(`${grupo[0]!.name}: ${explicar(e)}`)
-      }
-    }
+    const { abrir, errores } = await agregar(archivos, {
+      repetida: (obra, unica) => new Promise((alElegir) => setRepetida({ obra, unica, alElegir })),
+      recibida: (compartida, cambios) => new Promise((listo) => setLlegada({ compartida, cambios, alElegir: (a) => { setLlegada(undefined); listo(a) } })),
+    })
+    setRepetida(undefined)
     setOcupada(false)
-    setFallas(errores)
-    if (grupos.length === 1 && nuevas[0]) alAbrir(nuevas[0].id)
-    else await recargar().then(sincronizar)
+    setFallas([...fallasPrevias, ...errores])
+    if (abrir && !fallasPrevias.length) {
+      if ('lista' in abrir) alAbrirLista(abrir.lista)
+      else alAbrir(abrir.obra)
+    } else await recargar().then(sincronizar)
   }
+
+  // Lo que mandó otra app. Si hay un cuadro abierto, espera a que se cierre.
+  useEffect(() => {
+    if (!recibido || ocupada) return
+    return cuandoNoHayCuadros(() => {
+      alTomar()
+      void sumar(recibido.archivos, recibido.fallas)
+    })
+  }, [recibido, ocupada])
 
   async function agregarEjemplo() {
     const respuesta = await fetch(EJEMPLO)
-    await agregar([new File([await respuesta.blob()], 'Himno a la alegría.musicxml')])
+    await sumar([new File([await respuesta.blob()], 'Himno a la alegría.musicxml')])
   }
 
   const buscado = simplificar(busqueda.trim())
@@ -91,7 +98,7 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
             multiple
             disabled={ocupada}
             onChange={(e) => {
-              void agregar([...(e.target.files ?? [])])
+              void sumar([...(e.target.files ?? [])])
               e.target.value = ''
             }}
           />
@@ -99,30 +106,42 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
       </header>
       <div className="biblioteca">
         {fallas.length > 0 && <ul role="alert">{fallas.map((f) => <li key={f}>{f}</li>)}</ul>}
-        {obras?.length === 0 && (
-          <div className="vacia">
-            <p>Todavía no hay obras.</p>
-            <p>Tocá <b>Agregar</b> para elegir un PDF, fotos de las hojas o una partitura MusicXML (.musicxml o .mxl).</p>
-            <p>Si elegís varias fotos juntas, quedan como páginas de una misma obra.</p>
-            <button disabled={ocupada} onClick={() => void agregarEjemplo()}>Probar con un ejemplo</button>
+        {(!!obras?.length || enListas) && (
+          <div className="fila pestanas" role="group" aria-label="Qué ver">
+            <button aria-pressed={!enListas} onClick={() => alCambiar(false)}>Obras</button>
+            <button aria-pressed={enListas} onClick={() => alCambiar(true)}>Listas</button>
           </div>
         )}
-        {obras && (obras.length > 6 || busqueda) && (
-          <input type="search" aria-label="Buscar obra" placeholder="Buscar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        {enListas ? <Listas alAbrir={alAbrirLista} /> : (
+          <>
+            {obras?.length === 0 && (
+              <div className="vacia">
+                <p>Todavía no hay obras.</p>
+                <p>Tocá <b>Agregar</b> para elegir un PDF, fotos de las hojas o una partitura MusicXML (.musicxml o .mxl).</p>
+                <p>Si elegís varias fotos juntas, quedan como páginas de una misma obra.</p>
+                <button disabled={ocupada} onClick={() => void agregarEjemplo()}>Probar con un ejemplo</button>
+              </div>
+            )}
+            {obras && (obras.length > 6 || busqueda) && (
+              <input type="search" aria-label="Buscar obra" placeholder="Buscar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+            )}
+            {visibles?.length === 0 && busqueda && <p>Ninguna obra coincide con “{busqueda}”.</p>}
+            <ul className="obras">
+              {visibles?.map((o) => (
+                <li key={o.id}>
+                  <button className="obra" onClick={() => alAbrir(o.id)}>
+                    <strong>{o.titulo}</strong>
+                    <Detalle obra={o} />
+                  </button>
+                  <button aria-label={`Editar ${o.titulo}`} onClick={() => setEditada(o)}>Editar</button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-        {visibles?.length === 0 && busqueda && <p>Ninguna obra coincide con “{busqueda}”.</p>}
-        <ul className="obras">
-          {visibles?.map((o) => (
-            <li key={o.id}>
-              <button className="obra" onClick={() => alAbrir(o.id)}>
-                <strong>{o.titulo}</strong>
-                <Detalle obra={o} />
-              </button>
-              <button aria-label={`Editar ${o.titulo}`} onClick={() => setEditada(o)}>Editar</button>
-            </li>
-          ))}
-        </ul>
       </div>
+      {repetida && <ObraRepetida key={repetida.obra.id} {...repetida} />}
+      {llegada && <ObraRecibida key={llegada.compartida.obras[0]!.id} {...llegada} />}
       {enAjustes && <Ajustes alCerrar={() => setEnAjustes(false)} />}
       {enAyuda && <Ayuda alCerrar={() => setEnAyuda(false)} />}
       {enCopias && <Copias hayObras={!!obras?.length} alCerrar={() => { setEnCopias(false); void recargar().then(sincronizar) }} />}
@@ -137,12 +156,22 @@ function Detalle({ obra }: { obra: Obra }) {
   return <span>{[obra.autor, versionesDe(obra).map((v) => NOMBRE_VERSION[v]).join(' y ')].filter(Boolean).join(' · ')}</span>
 }
 
+/** Las anotaciones y las grabaciones de una obra, para avisar antes de eliminarla. */
+async function resumirLoSuyo(id: string): Promise<string> {
+  const [marcas, grabaciones] = await Promise.all([datos.leerMarcas(id), datos.listarGrabaciones(id)])
+  const contar = (n: number, una: string, varias: string) => (n ? ` y ${n === 1 ? `su ${una}` : `sus ${n} ${varias}`}` : '')
+  const partes = contar(marcas.length, 'anotación', 'anotaciones') + contar(grabaciones.length, 'grabación', 'grabaciones')
+  return marcas.length && grabaciones.length ? partes.replace(' y ', ', ') : partes
+}
+
 function Edicion({ obra, alCerrar }: { obra: Obra; alCerrar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null)
   const formulario = useRef<HTMLFormElement>(null)
   const [error, setError] = useState<string>()
   const [ocupada, setOcupada] = useState(false)
-  const [marcas, setMarcas] = useState<number>()
+  /** Lo que se pierde al eliminarla. */
+  const [suyo, setSuyo] = useState<string>()
+  const [compartiendo, setCompartiendo] = useState(false)
   const falta = (['pdf', 'digital'] as const).find((v) => !obra.archivos[v])
 
   useEffect(() => {
@@ -181,9 +210,10 @@ function Edicion({ obra, alCerrar }: { obra: Obra; alCerrar: () => void }) {
     await datos.agregarVersion(obra.id, leido.version, leido.contenido)
   })
 
+  if (compartiendo) return <Compartir obra={obra} alCerrar={alCerrar} />
   return (
     <dialog ref={dialogo} tabIndex={-1} aria-label={`Editar ${obra.titulo}`} onClose={alCerrar}>
-      {marcas === undefined ? (
+      {suyo === undefined ? (
         <form ref={formulario} onSubmit={guardar}>
           <label>Título<input name="titulo" defaultValue={obra.titulo} autoComplete="off" /></label>
           <label>Autor<input name="autor" defaultValue={obra.autor} autoComplete="off" /></label>
@@ -193,10 +223,11 @@ function Edicion({ obra, alCerrar }: { obra: Obra; alCerrar: () => void }) {
               <input type="file" multiple={falta === 'pdf'} disabled={ocupada} onChange={(e) => { void completar([...(e.target.files ?? [])]); e.target.value = '' }} />
             </label>
           )}
+          <button type="button" onClick={() => setCompartiendo(true)}>Compartir o imprimir</button>
           {!!obra.salteadas?.length && <p>En la partitura digital falta {nombrarPaginas(obra.salteadas)}: no se pudo leer. Está en el PDF.</p>}
           {error && <p role="alert">{error}</p>}
           <div className="fila">
-            <button type="button" className="peligro" onClick={() => void datos.leerMarcas(obra.id).then((m) => setMarcas(m.length))}>Eliminar</button>
+            <button type="button" className="peligro" onClick={() => void resumirLoSuyo(obra.id).then(setSuyo)}>Eliminar</button>
             <span className="espacio" />
             <button type="button" onClick={() => dialogo.current!.close()}>Cancelar</button>
             <button className="principal" disabled={ocupada}>Guardar</button>
@@ -204,11 +235,11 @@ function Edicion({ obra, alCerrar }: { obra: Obra; alCerrar: () => void }) {
         </form>
       ) : (
         <div className="confirmar">
-          <p>¿Eliminar “{obra.titulo}”{marcas > 0 && ` y ${marcas === 1 ? 'su anotación' : `sus ${marcas} anotaciones`}`}? No se puede deshacer.</p>
+          <p>¿Eliminar “{obra.titulo}”{suyo}? No se puede deshacer.</p>
           {error && <p role="alert">{error}</p>}
           <div className="fila">
             <span className="espacio" />
-            <button type="button" onClick={() => setMarcas(undefined)}>Conservar</button>
+            <button type="button" onClick={() => setSuyo(undefined)}>Conservar</button>
             <button type="button" className="peligro" disabled={ocupada} onClick={() => { detener(obra.id); void intentar(() => datos.eliminarObra(obra.id)) }}>Eliminar</button>
           </div>
         </div>

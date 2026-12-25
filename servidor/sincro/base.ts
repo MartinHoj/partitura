@@ -17,10 +17,10 @@ create table if not exists llaves (
   correo text not null,
   vence timestamptz not null
 );
--- Obras y marcas. "orden" numera los cambios de cada cuenta: con eso cada tablet pide solo lo nuevo.
+-- Obras, marcas y listas. "orden" numera los cambios de cada cuenta: con eso cada tablet pide solo lo nuevo.
 create table if not exists registros (
   cuenta text not null references cuentas on delete cascade,
-  tipo text not null check (tipo in ('obra', 'marca')),
+  tipo text not null check (tipo in ('obra', 'marca', 'lista')),
   id text not null,
   obra text not null,
   cambiada bigint not null,
@@ -29,6 +29,13 @@ create table if not exists registros (
   orden bigint not null,
   primary key (cuenta, tipo, id)
 );
+-- Una tabla creada antes de las listas no las acepta.
+do $$ begin
+  if not exists (select from pg_constraint where conrelid = 'registros'::regclass and conname = 'registros_tipo_check' and pg_get_constraintdef(oid) like '%lista%') then
+    alter table registros drop constraint if exists registros_tipo_check;
+    alter table registros add constraint registros_tipo_check check (tipo in ('obra', 'marca', 'lista'));
+  end if;
+end $$;
 create index if not exists registros_por_orden on registros (cuenta, orden);
 create index if not exists registros_por_obra on registros (cuenta, obra);
 create table if not exists archivos (

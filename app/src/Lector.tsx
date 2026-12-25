@@ -1,22 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { adelantar, leerContenido } from './adelanto'
+import type { PorDonde } from './atraso'
 import { AvisoDeConversion, PedidoDeConversion } from './AvisosDeConversion'
+import { leerAspecto } from './aspecto'
 import { Ayuda } from './Ayuda'
+import { Grabando, OirGrabacion } from './BarraDeGrabacion'
 import { useConversion } from './conversion'
 import { compasesDudosos } from './corregir'
 import { Corrector } from './Corrector'
 import * as datos from './datos'
-import { versionesDe, type Contenido, type Lectura, type Marca, type Obra, type Version } from './datos'
+import { versionesDe, type Contenido, type Grabacion, type Lectura, type Marca, type Obra, type Version } from './datos'
 import { Escucha, type Mando } from './Escucha'
 import { EscrituraDeTexto } from './EscrituraDeTexto'
+import { Grabaciones } from './Grabaciones'
 import type { Herramienta, Trazo } from './Hoja'
 import { identificar } from './importar'
 import { hayIngreso } from './ingreso'
 import type { Tema } from './instructivo'
 import { LectorDigital } from './LectorDigital'
 import { LectorPdf } from './LectorPdf'
+import { Afinador } from './Afinador'
+import { useCantadas } from './ComoTeQueda'
 import { PanelDePartes } from './PanelDePartes'
-import { ocultar } from './partes'
+import { compasALaVista, ocultar } from './partes'
+import { guardarRegistro, leerRegistro, notasAfuera } from './registro'
 import { SIMBOLOS, type Simbolo } from './simbolos'
+import type { Entrada, Recorrido } from './recorrido'
+import { medir } from './useMedidas'
 import type { Tiempos } from './vista'
 
 export const NOMBRE_VERSION: Record<Version, string> = { pdf: 'PDF', digital: 'Digital' }
@@ -30,12 +40,30 @@ const TAMANO = {
   digital: { campo: 'tamano', min: 25, max: 80, paso: 5 },
 } as const
 
+/** Se están eligiendo compases. Falta el último si ya está el primero. */
+export interface Eleccion { primero?: string }
+
+/** Grabarse: elegir en la lista, grabar o escuchar una grabación. */
+type Grabarse =
+  | { paso: 'lista'; compas: string; aviso?: string }
+  | { paso: 'graba'; compas: string; microfono: MediaStream; porDonde?: PorDonde }
+  | { paso: 'oye'; compas: string; grabacion: Grabacion }
+
 /** Una marca nueva no tiene antes; una borrada no tiene después. */
 interface Paso { antes?: Marca; despues?: Marca }
 
 export const nombrarSemitonos = (n: number) => (n ? `${n > 0 ? '+' : '−'}${Math.abs(n)} st` : 'Original')
 
-export function Lector({ id, alVolver }: { id: string; alVolver: () => void }) {
+interface PropsLector {
+  id: string
+  alVolver: () => void
+  /** Si se abrió desde una lista: dónde está y cómo se pasa a la de al lado. */
+  recorrido?: Recorrido
+  entrada?: Entrada
+  alPasar?: (obra: string, entrada: Entrada) => void
+}
+
+export function Lector({ id, ...props }: PropsLector) {
   const [obra, setObra] = useState<Obra>()
   const [error, setError] = useState<string>()
   const [marcas, setMarcas] = useState<Marca[]>([])
@@ -61,10 +89,10 @@ export function Lector({ id, alVolver }: { id: string; alVolver: () => void }) {
 
   usePantallaEncendida()
 
-  if (obra) return <Atril obra={obra} setObra={setObra} marcas={marcas} setMarcas={setMarcas} alVolver={alVolver} />
+  if (obra) return <Atril obra={obra} setObra={setObra} marcas={marcas} setMarcas={setMarcas} {...props} />
   return (
     <div className="app">
-      <header><button onClick={alVolver}>Volver</button></header>
+      <header><button onClick={props.alVolver}>Volver</button></header>
       {error ? <p role="alert">{error}</p> : <p>Abriendo…</p>}
     </div>
   )
@@ -91,16 +119,16 @@ function Simbolos({ elegido, alElegir }: { elegido: Simbolo; alElegir: (s: Simbo
   )
 }
 
-interface PropsAtril {
+interface PropsAtril extends Omit<PropsLector, 'id'> {
   obra: Obra
   setObra: (o: Obra) => void
   marcas: Marca[]
   setMarcas: (cambio: (m: Marca[]) => Marca[]) => void
-  alVolver: () => void
 }
 
-function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
-  const [lectura, setLectura] = useState(obra.lectura)
+function Atril({ obra, setObra, marcas, setMarcas, alVolver, recorrido, entrada, alPasar }: PropsAtril) {
+  const [lectura, setLectura] = useState<Lectura>(() => (entrada ? { ...obra.lectura, paginaPdf: 1, compas: '' } : obra.lectura))
+  const [enElFinal, setEnElFinal] = useState(entrada === 'final')
   const [contenido, setContenido] = useState<{ version: Version; datos: Contenido }>()
   const [herramienta, setHerramienta] = useState<Herramienta>('leer')
   const [ultima, setUltima] = useState<Herramienta>('resaltador')
@@ -112,8 +140,14 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
   const [escuchando, setEscuchando] = useState(false)
   const [sonando, setSonando] = useState<string>()
   const mando = useRef<Mando>(null)
+  const [grabarse, setGrabarse] = useState<Grabarse>()
+  const [afinando, setAfinando] = useState(false)
+  /** Las notas para repasar de la grabación que se escucha. */
+  const [desafinadas, setDesafinadas] = useState<Set<string>>()
+  /** Al repetir un tramo, igual que al ocultar: se toca el primer compás y después el último. */
+  const [repitiendo, setRepitiendo] = useState<Eleccion>()
   /** Al ocultar compases se toca el primero y después el último. */
-  const [ocultando, setOcultando] = useState<{ primero?: string }>()
+  const [ocultando, setOcultando] = useState<Eleccion>()
   const [hechos, setHechos] = useState<Paso[]>([])
   const [error, setError] = useState<string>()
   const [tiempos, setTiempos] = useState<Tiempos>({})
@@ -123,6 +157,7 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
   const [enAyuda, setEnAyuda] = useState(false)
   const conversion = useConversion(obra.id)
   const { version } = lectura
+  const [registro, setRegistro] = useState(leerRegistro)
 
   useEffect(() => {
     datos.guardarLectura(obra.id, lectura).catch(() => setError('No se pudo guardar por dónde ibas.'))
@@ -133,14 +168,43 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
     setHechos([])
     setTiempos({})
     setError(undefined)
-    datos.leerArchivo(obra.id, version).then(
+    leerContenido(obra, version).then(
       (c) => vigente && setContenido({ version, datos: typeof c === 'string' ? identificar(c) : c }),
       (e: Error) => vigente && setError(e.message),
     )
     return () => { vigente = false }
   }, [obra.id, version])
 
-  const alLeer = (cambio: Partial<Lectura>) => setLectura((l) => ({ ...l, ...cambio }))
+  function alLeer(cambio: Partial<Lectura>) {
+    setEnElFinal(false)
+    setLectura((l) => ({ ...l, ...cambio }))
+  }
+
+  const siguiente = recorrido?.siguiente
+  useEffect(() => {
+    if (!siguiente || !contenido) return
+    let reloj = 0
+    const programar = () => {
+      clearTimeout(reloj)
+      // Espera un poco: primero está lo que se quiere leer ahora.
+      reloj = window.setTimeout(() => {
+        const zona = document.querySelector('main')
+        if (zona) void adelantar(siguiente, medir(zona)).catch(() => undefined)
+      }, 1200)
+    }
+    programar()
+    window.addEventListener('resize', programar)
+    return () => {
+      clearTimeout(reloj)
+      window.removeEventListener('resize', programar)
+    }
+  }, [siguiente, contenido])
+
+  /** En una lista, después de la última página sigue la otra obra. Anotando o escuchando no, para no cortar lo que se hace. */
+  function alPasarse(paso: 1 | -1) {
+    const otra = paso > 0 ? recorrido?.siguiente : recorrido?.anterior
+    if (otra) alPasar?.(otra, paso > 0 ? 'principio' : 'final')
+  }
 
   function aplicar({ antes, despues }: Paso) {
     const id = (antes ?? despues)!.id
@@ -183,6 +247,8 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
 
   const versiones = versionesDe(obra)
   const digital = contenido?.version === 'digital' && version === 'digital' ? contenido.datos as string : undefined
+  const cantadas = useCantadas(digital, lectura, !!registro && (verPartes || !!lectura.conAfuera))
+  const afuera = useMemo(() => (lectura.conAfuera && registro && cantadas ? notasAfuera(cantadas.notas, registro) : undefined), [lectura.conAfuera, registro, cantadas])
 
   // Solo una conversión puede leer mal: lo que viene de otro programa ya está revisado.
   const dudosos = useMemo(
@@ -205,6 +271,10 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
     alLeer({ ocultos })
   }
 
+  /** Se está grabando o escuchando algo: lo demás espera. */
+  const conToma = afinando || (grabarse && grabarse.paso !== 'lista')
+  const conSonido = escuchando || !!conToma
+
   const vista = {
     lectura,
     herramienta,
@@ -212,6 +282,10 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
     marcas: marcas.filter((m) => m.version === version),
     alLeer,
     alFallar: setError,
+    enElFinal,
+    media: !ocultando && !(conSonido && digital) && !!leerAspecto().mediaPagina,
+    conNota: herramienta === 'leer' && !ocultando && (!conSonido || afinando) && !leerAspecto().sinNota,
+    alPasarse: herramienta === 'leer' && !ocultando && !conSonido ? alPasarse : undefined,
     alCronometrar: (t: Tiempos) => setTiempos((ts) => ({ ...ts, ...t })),
     alTrazar: crear,
     alMover: (antes: Marca, { tramos }: Trazo) => hacer({ antes, despues: { ...antes, tramos } }),
@@ -223,6 +297,8 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
   /** La ayuda se abre en lo que se está usando. */
   const tema: Tema = corrigiendo ? 'corregir'
     : ocultando ? 'ocultar'
+    : afinando ? 'afinar'
+    : grabarse ? 'grabar'
     : escuchando ? 'escuchar'
     : herramienta !== 'leer' ? 'anotar'
     : conversion ? 'convertir'
@@ -236,17 +312,20 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
     <div className="app">
       <header>
         <div className="fila">
-          <button aria-label="Volver a la biblioteca" onClick={alVolver}>←</button>
-          <h1>{obra.titulo}</h1>
-          {versiones.length > 1 && !corrigiendo && (
+          <button aria-label={recorrido ? 'Volver a la lista' : 'Volver a la biblioteca'} onClick={alVolver}>←</button>
+          {recorrido && <span className="puesto">{recorrido.puesto} de {recorrido.total}</span>}
+          <h1 className={recorrido && entrada ? 'llega' : undefined}>{obra.titulo}</h1>
+          {versiones.length > 1 && !corrigiendo && !conToma && (
             <div className="grupo" role="group" aria-label="Versión">
               {versiones.map((v) => (
                 <button key={v} aria-pressed={v === version} onClick={() => alLeer({ version: v })}>{NOMBRE_VERSION[v]}</button>
               ))}
             </div>
           )}
-          {hayIngreso && !conversion && !versiones.includes('digital') && <button onClick={() => setPidiendo(true)}>Convertir</button>}
-          {digital && !corrigiendo && !ocultando && !escuchando && herramienta === 'leer' && <button onClick={() => setEscuchando(true)}>Escuchar</button>}
+          {hayIngreso && !conversion && !conToma && !versiones.includes('digital') && <button onClick={() => setPidiendo(true)}>Convertir</button>}
+          {digital && !corrigiendo && !ocultando && !conSonido && herramienta === 'leer' && <button onClick={() => setEscuchando(true)}>Escuchar</button>}
+          {digital && escuchando && !conToma && !repitiendo && <button onClick={() => setGrabarse({ paso: 'lista', compas: mando.current!.parar!() })}>Grabar</button>}
+          {digital && escuchando && !conToma && !repitiendo && <button onClick={() => { mando.current!.parar!(); setAfinando(true) }}>Afinador</button>}
           <button aria-pressed={verTiempos} onClick={() => setVerTiempos((v) => !v)}>Tiempos</button>
           <button onClick={() => setEnAyuda(true)}>Ayuda</button>
         </div>
@@ -255,8 +334,21 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
             <button data-atras onClick={() => setOcultando(undefined)}>Cancelar</button>
             <p role="status">{ocultando.primero ? `Desde el compás ${ocultando.primero.slice(1)}. Ahora tocá el último.` : 'Tocá el primer compás que querés ocultar.'}</p>
           </div>
+        ) : afinando ? (
+          <Afinador alCerrar={() => setAfinando(false)} />
+        ) : grabarse?.paso === 'graba' ? (
+          <Grabando
+            obraId={obra.id} musicxml={digital} lectura={lectura} compas={grabarse.compas} microfono={grabarse.microfono} porDonde={grabarse.porDonde}
+            alPasar={setSonando} alTerminar={(aviso) => setGrabarse({ paso: 'lista', compas: grabarse.compas, aviso })}
+          />
+        ) : grabarse?.paso === 'oye' ? (
+          <OirGrabacion
+            key={grabarse.grabacion.id} musicxml={digital} grabacion={grabarse.grabacion} mando={mando} lectura={lectura} alLeer={alLeer} alPasar={setSonando} alPintar={setDesafinadas}
+            alPracticar={(c) => { alLeer({ compas: c, sonido: { ...lectura.sonido, tramo: [Number(c.slice(1)), Number(c.slice(1))] } }); setGrabarse(undefined); setEscuchando(true) }}
+            alCerrar={() => setGrabarse({ paso: 'lista', compas: grabarse.compas })}
+          />
         ) : escuchando && digital ? (
-          <Escucha musicxml={digital} lectura={lectura} mando={mando} alLeer={alLeer} alPasar={setSonando} alCerrar={() => setEscuchando(false)} />
+          <Escucha musicxml={digital} lectura={lectura} mando={mando} alLeer={alLeer} alPasar={setSonando} eligiendo={repitiendo} alElegir={setRepitiendo} alCerrar={() => { setRepitiendo(undefined); setEscuchando(false) }} />
         ) : herramienta === 'leer' ? (
           <div className="fila">
             <button onClick={() => elegir(ultima)}>Anotar</button>
@@ -264,6 +356,9 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
               <button aria-label="Achicar" disabled={tamano <= min} onClick={() => alLeer({ [campo]: tamano - paso })}>A−</button>
               <button aria-label="Agrandar" disabled={tamano >= max} onClick={() => alLeer({ [campo]: tamano + paso })}>A+</button>
             </div>
+            {version === 'pdf' && <button aria-pressed={!!lectura.sinMargenes} onClick={() => alLeer({ sinMargenes: !lectura.sinMargenes })}>Sin márgenes</button>}
+            {version === 'pdf' && <button onClick={() => setGrabarse({ paso: 'lista', compas: '' })}>Grabar</button>}
+            {version === 'pdf' && <button onClick={() => setAfinando(true)}>Afinador</button>}
             {version === 'digital' && (
               <>
                 <div className="grupo" role="group" aria-label="Tono">
@@ -288,13 +383,23 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
           </div>
         )}
         {eligiendo && <Simbolos elegido={simbolo} alElegir={(s) => { setSimbolo(s); setEligiendo(false) }} />}
-        {!corrigiendo && !ocultando && !escuchando && herramienta === 'leer' && verPartes && digital && (
-          <PanelDePartes musicxml={digital} lectura={lectura} alLeer={alLeer} alOcultarCompases={() => { setVerPartes(false); setOcultando({}) }} />
+        {!corrigiendo && !ocultando && !conSonido && herramienta === 'leer' && verPartes && digital && (
+          <PanelDePartes musicxml={digital} lectura={lectura} alLeer={alLeer} alOcultarCompases={() => { setVerPartes(false); setOcultando({}) }} cantadas={cantadas} registro={registro} alMarcar={(r) => { guardarRegistro(r); setRegistro(r) }} />
         )}
       </header>
       <AvisoDeConversion obra={obra} alVer={() => alLeer({ version: 'digital' })} alReintentar={() => setPidiendo(true)} />
       {escribiendo && <EscrituraDeTexto inicial={escribiendo.contenido ?? ''} alCerrar={escribir} />}
       {enAyuda && <Ayuda tema={tema} alCerrar={() => setEnAyuda(false)} />}
+      {grabarse?.paso === 'lista' && (
+        <Grabaciones
+          obra={obra}
+          suena={digital && (lectura.sonido?.tramo ? nombrarTramo(lectura.sonido.tramo) : `desde el compás ${(grabarse.compas || compasALaVista('c1', lectura.ocultos)).slice(1)}`)}
+          aviso={grabarse.aviso}
+          alGrabar={(microfono, porDonde) => setGrabarse({ paso: 'graba', compas: grabarse.compas, microfono, porDonde })}
+          alOir={(grabacion) => setGrabarse({ paso: 'oye', compas: grabarse.compas, grabacion })}
+          alCerrar={() => setGrabarse((g) => (g?.paso === 'lista' ? undefined : g))}
+        />
+      )}
       {pidiendo && <PedidoDeConversion obra={obra} alCerrar={() => setPidiendo(false)} />}
       {error && <p role="alert">{error}</p>}
       {corrigiendo && digital && (
@@ -313,9 +418,11 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
             {...vista}
             musicxml={contenido.datos}
             dudosos={dudosos}
-            senalado={ocultando ? ocultando.primero : sonando}
-            eligiendo={!!ocultando}
-            alTocarCompas={ocultando ? elegirOculto : escuchando ? (c) => mando.current?.irA(c) : undefined}
+            senalado={ocultando ? ocultando.primero : repitiendo ? repitiendo.primero : sonando}
+            tramo={escuchando && !repitiendo && grabarse?.paso !== 'oye' ? lectura.sonido?.tramo : undefined}
+            pintadas={desafinadas ?? afuera}
+            eligiendo={!!ocultando || !!repitiendo}
+            alTocarCompas={ocultando ? elegirOculto : grabarse?.paso === 'graba' ? () => undefined : conSonido ? (c) => mando.current?.irA(c) : undefined}
           />
         )
         : <LectorPdf {...vista} contenido={contenido.datos} />)}
@@ -330,6 +437,8 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
     </div>
   )
 }
+
+const nombrarTramo = ([a, b]: [number, number]) => (a === b ? `el compás ${a}, una vez` : `del compás ${a} al ${b}, una vez`)
 
 const contarCompases = (musicxml: string) => new Set(musicxml.match(/<measure id="c\d+"/g)).size
 

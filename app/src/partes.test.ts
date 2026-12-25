@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compasALaVista, correrArmadura, leerPartes, leerTonalidad, nombrarTonalidad, ocultar, pentagramasVisibles, verComo } from './partes'
+import { compasALaVista, correrArmadura, leerPartes, leerTonalidad, nombrarTonalidad, ocultar, pentagramasVisibles, proponerParte, tieneDosVoces, verComo } from './partes'
 
 const altura = (paso: string, octava: number, alteracion = 0) =>
   `<pitch><step>${paso}</step>${alteracion ? `<alter>${alteracion}</alter>` : ''}<octave>${octava}</octave></pitch>`
@@ -118,4 +118,21 @@ it('junta tramos ocultos que se tocan y encuentra el compás a la vista', () => 
   expect(ocultar([[2, 3], [10, 12]], 5, 5)).toEqual([[2, 3], [5, 5], [10, 12]])
   expect(ocultar([[2, 3], [10, 12]], 1, 20)).toEqual([[1, 20]])
   expect([compasALaVista('c7', [[5, 8]]), compasALaVista('c2', [[1, 3]]), compasALaVista('c4', [[5, 8]])]).toEqual(['c4', 'c4', 'c4'])
+})
+
+it('propone la parte que canta', () => {
+  const obra = (...partes: [string, string][]) => `<part-list>${partes.map(([n], i) => `<score-part id="P${i}"><part-name>${n}</part-name></score-part>`).join('')}</part-list>${partes.map(([, m], i) => `<part id="P${i}">${m}</part>`).join('')}`
+  const LETRA = '<note><lyric><text>la</text></lyric></note>'
+  const proponer = (xml: string, antes?: string) => proponerParte(xml, leerPartes(xml), antes)?.nombre
+  expect(proponer(obra(['Piano', ''], ['Solo', LETRA]))).toBe('Solo')
+  expect(proponer(obra(['Flauta', LETRA], ['Tenor', LETRA]))).toBe('Tenor')
+  expect(proponer(obra(['Piano', ''], ['Contralto', '']))).toBe('Contralto')
+  expect(proponer(obra(['Soprano', LETRA], ['Bajo', LETRA]), 'Bajo')).toBe('Bajo')
+  expect(proponer(obra(['Soprano', LETRA], ['Alto', LETRA]), 'Bajo')).toBe('Soprano')
+  expect(proponer(obra(['Órgano', ''], ['Flauta', '']))).toBe('Órgano')
+})
+
+it('sabe si una parte tiene dos voces', () => {
+  const xml = '<part id="P1"><note><voice>1</voice></note><note><voice>1</voice></note></part><part id="P2"><note><voice>1</voice></note><note><voice>2</voice></note></part><part id="P3"><note><chord/></note></part>'
+  expect(['P1', 'P2', 'P3', 'P4'].map((id) => tieneDosVoces(xml, id))).toEqual([false, true, true, false])
 })

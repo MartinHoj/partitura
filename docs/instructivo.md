@@ -35,12 +35,25 @@ Tocá **Agregar** y elegí uno o varios archivos:
 
 Para que una foto salga bien: hoja plana, buena luz, sin sombras y de frente.
 
+### Desde WhatsApp o el correo
+
+No hace falta guardar el archivo primero:
+
+1. Tocá el PDF que te mandaron.
+2. Si Android pregunta con qué abrirlo, elegí **Partitura**. Si se abre en otra app, buscá ahí **Compartir** y elegí **Partitura**.
+
+La obra se agrega a tu biblioteca y se abre. También podés compartir varias fotos juntas desde la galería: quedan como una sola obra.
+
+Si ya tenías ese mismo archivo, la app te avisa. **Abrir la que tengo** abre la tuya, con tus anotaciones, y **Agregar otra** suma una copia nueva.
+
 ## Leer
 
 <img src="capturas/pdf.png" width="300" alt="Un PDF abierto">
 
 - **Pasar de página**: tocá el costado derecho para avanzar y el izquierdo para volver. Abajo a la derecha dice en qué página estás.
 - **Agrandar o achicar**: con **A+** y **A−**.
+- **Aprovechar la pantalla**: en un PDF, el botón **Sin márgenes** saca el papel vacío de los bordes. Las anotaciones quedan en su lugar.
+- **Pasar de a media página**: en **Ajustes › Pasar de página**, elegí **De a media**. Primero cambia la mitad de arriba, y abajo sigue el final de la página que estás cantando. Con otro toque se completa.
 - **Con un pedal Bluetooth**: vinculalo desde los ajustes de Bluetooth de Android. Después pasa las páginas solo, sin configurar nada en la app. Todavía no se probó con un pedal real: probalo antes de un concierto.
 - **Volver a la biblioteca**: con la flecha **←** de arriba.
 
@@ -100,6 +113,19 @@ Con **Tono y partes** hay más opciones:
 - **Ocultar una parte**: tocá **Piano: a la vista** y queda solo la voz.
 - **Volver todo al original**: deja la obra como estaba.
 
+### Encontrar un tono cómodo
+
+La app puede decirte si una obra entra en tu voz, y en qué tono te quedaría mejor.
+
+1. En **Tono y partes**, tocá **Marcar mi registro**.
+2. Elegí tu voz: soprano, contralto, tenor o bajo.
+3. Ajustá con **−** y **+** la nota más grave y la más aguda que cantás cómodo. Cada una suena al tocarla. También podés tocar **Cantarla** y cantar la nota: la app la toma de tu voz. Se hace una sola vez.
+4. Elegí cuál es tu parte en **Mi parte**.
+
+Desde ahí, cada obra te dice cuántas notas quedan fuera de tu registro. Si hay un tono mejor, aparece un botón, por ejemplo **Probar 2 semitonos más abajo (Re mayor)**. **Señalar las que quedan afuera** las pinta de violeta en la partitura.
+
+En un coro el tono lo elige el director. Ahí sirve para saber qué notas te van a costar.
+
 ### Ocultar compases
 
 <img src="capturas/compases-ocultos.png" width="300" alt="La partitura sin los compases 3 y 4, con la marca que lo indica">
@@ -107,6 +133,17 @@ Con **Tono y partes** hay más opciones:
 Sirve, por ejemplo, para saltear una introducción larga. En **Tono y partes**, tocá **Ocultar compases**, después el primero y después el último. Queda un cartelito que dice cuáles faltan. Esos compases tampoco suenan.
 
 Para verlos de nuevo, entrá a **Tono y partes** y tocá **Mostrar**.
+
+## Dar la nota
+
+El botón **♪**, abajo a la izquierda de la hoja, hace sonar la nota con la que entra tu voz en la página que estás mirando, y dice cuál es.
+
+- La primera vez pregunta cuál es tu parte. Si sos hombre y leés en clave de sol, marcá **Canto una octava más abajo**.
+- Suena en el tono que hayas elegido, no en el original.
+- Si lo mantenés apretado, suena el acorde completo.
+- En un PDF la app no sabe qué nota es: la elegís una vez y queda guardada en esa obra.
+
+Para cambiarla, tocá **Cambiar** al lado del nombre de la nota. Tu parte también se elige en **Tono y partes**, con **Mi parte**. Si el botón te molesta, ocultalo en **Ajustes**.
 
 ## Escuchar
 
@@ -119,7 +156,57 @@ En la versión **Digital**, tocá **Escuchar** y después **▶**.
 - Con **−** y **+** va más lento o más rápido.
 - En **Volumen** se elige cuánto suena cada parte. Para estudiar tu melodía, bajá el piano. Para cantar acompañado, bajá la voz.
 
-Suena en el tono que hayas elegido. Es un sonido simple, para estudiar las notas y el ritmo, y no canta la letra.
+### Repetir un tramo
+
+Para estudiar unos compases, tocá **Repetir**, después el primer compás y después el último. Suenan una y otra vez, y quedan marcados en la partitura.
+
+- Para dejar de repetir, tocá **Repetir** de nuevo. También alcanza con tocar un compás de afuera: sigue desde ahí.
+- Antes de empezar suena un compás de golpes, para entrar a tiempo. En **Volumen**, **Cuenta previa** lo saca o lo pone en cada vuelta.
+- **Metrónomo**, también en **Volumen**, marca los tiempos mientras suena. En 0 no se escucha.
+
+Suena en el tono que hayas elegido. Es un piano de verdad, grabado nota por nota: las notas largas se van apagando, como en cualquier piano. No canta la letra.
+
+El piano es el Salamander Grand Piano, de Alexander Holm, con licencia Creative Commons Atribución 3.0. Para la app se recortó y se corrigió la afinación.
+
+## Grabarse
+
+Sirve para cantar con el acompañamiento y después escucharse. En la versión **Digital**, tocá **Escuchar** y después **Grabar**, arriba. Conviene usar auriculares con cable: sin ellos, el micrófono también graba la música.
+
+1. La primera vez, la app pide permiso para usar el micrófono y mide cuánto tarda la tablet en grabar. Son diez segundos de golpes, y hay que hacer silencio.
+2. Suena un compás de golpes y empieza la música. Mientras graba se ve una señal roja.
+3. Tocá **Terminar**, o esperá a que termine la obra.
+
+- Graba desde el compás en el que estabas. Si elegiste **Repetir**, graba esos compases una vez.
+- Para escucharte, tocá la grabación en la lista. En **Volumen** se elige cuánto suena tu voz y cuánto la música.
+- Si tu voz suena un poco antes o después que la música, corregilo en **Volumen**, con **Correr la voz**. La app lo recuerda para las próximas.
+- **Enviar** manda tu voz sola, por ejemplo por WhatsApp.
+- En una obra que solo tiene **PDF**, tocá **Grabar**, al lado de **Sin márgenes**: graba sin acompañamiento.
+
+Las grabaciones quedan solo en la tablet. No entran en las copias, y se borran si eliminás la obra.
+
+## Afinar la voz
+
+Hay dos maneras de saber si estás afinado. Las dos funcionan sin internet, y el sonido no sale de la tablet.
+
+### Mientras cantás
+
+El **Afinador** muestra qué nota cantás y si está alta o baja. En un PDF, está arriba. En una partitura digital, tocá primero **Escuchar**.
+
+- Cuando la marca queda en la zona del medio, la nota está afinada.
+- El botón **♪** te da la nota, para compararla con la tuya.
+- Si tu piano o tu coro usan otra referencia, cambiá **La 440** con **−** y **+**. Cambia solo el afinador, no cómo suena la partitura.
+- Usalo en un lugar tranquilo. En un ensayo, el micrófono oye a todos.
+
+### Después de cantar
+
+La app compara lo que grabaste con tu parte y te dice qué compases repasar. Es para partituras digitales.
+
+1. Grabate con auriculares con cable, como se explica en **Grabarse**.
+2. Tocá la grabación para escucharla y después **Afinación**.
+3. Vas a ver la lista de compases, por ejemplo “Compás 5: Sol bajo”. Las notas quedan pintadas de violeta en la partitura.
+4. Tocá un compás para escucharte ahí, o **Practicar** para repetirlo con el acompañamiento.
+
+No marca los desvíos chicos ni el vibrato. Cantar la parte una octava más abajo tampoco cuenta como error.
 
 ## Corregir errores
 
@@ -141,6 +228,43 @@ Con **↶** se deshace cada cambio. Al terminar, tocá **Listo**.
 - **Editar**, al lado de cada obra, permite cambiar el título y el autor.
 - **Eliminar** está en esa misma ventana y pide confirmación. No se puede deshacer.
 - Si tenés más de seis obras, aparece un buscador por título o autor.
+
+## Armar listas para ensayos y conciertos
+
+Una lista junta las obras en el orden en que se cantan. Al leer, se pasa de una a la siguiente sin volver a la biblioteca.
+
+1. En la biblioteca, tocá **Listas** y después **Nueva lista**.
+2. Escribí un nombre, por ejemplo “Concierto de abril”. La fecha es opcional.
+3. Tocá **Agregar obras** y marcalas en el orden en que se cantan.
+4. Tocá la primera obra para empezar.
+
+En la última página, tocar el costado derecho abre la obra siguiente. En la primera, tocar el costado izquierdo vuelve a la anterior. El pedal hace lo mismo. Arriba se ve por dónde vas, por ejemplo “2 de 8”. La flecha **←** vuelve a la lista.
+
+Para cambiar el orden con **↑** y **↓**, sacar una obra, cambiar el nombre o eliminar la lista, tocá **Editar**. Sacar una obra de una lista no la borra de la biblioteca, y la misma obra puede estar en varias listas.
+
+## Compartir o imprimir
+
+En la biblioteca, tocá **Editar** al lado de la obra y después **Compartir o imprimir**. Hay dos formas.
+
+### En PDF, para cualquiera
+
+Arma un PDF nuevo, y el original no cambia.
+
+- Elegí si va **Con anotaciones** o **Sin anotaciones**.
+- Si la obra tiene las dos versiones, elegí **PDF** o **Digital**. La digital sale en el tono y con las partes que tenés a la vista: sirve para llevar la partitura ya transpuesta.
+- Queda en la carpeta **Documentos › Partitura** de la tablet. Tocá **Enviar** para mandarla por WhatsApp o correo, o para imprimirla.
+- Siempre sale en papel blanco, aunque uses la app con fondo oscuro.
+
+### Para quien usa Partitura
+
+Manda la obra completa en un archivo: el PDF, la partitura digital ya corregida y, si querés, tus anotaciones. Así una sola persona la convierte y la corrige, y las demás la reciben lista.
+
+- Tocá **Enviar** y elegí WhatsApp, correo o lo que uses.
+- Quien lo recibe toca el archivo, lo abre con **Partitura** y ve qué trae antes de agregarlo.
+- Si ya tenía la obra, su tono y sus anotaciones no cambian: solo se suma lo nuevo. Si había corregido la partitura digital, la app le pregunta cuál usar.
+- Tu tono, “Mi parte” y tus grabaciones no se mandan.
+
+Para mandar una lista entera, abrila, tocá **Editar** y después **Compartir la lista**.
 
 ## Cambiar los colores
 
@@ -182,6 +306,7 @@ Para traer las obras de un archivo, tocá **Recuperar una copia**. Agrega lo que
 | Dice que se terminó el cupo para convertir | Los servidores son gratuitos y tienen un límite. Probá otro día; mientras tanto, usá el PDF |
 | Dice “Esta cuenta no está autorizada” | Pedile a quien te pasó la app que la autorice |
 | Dice que el PDF tiene contraseña | Guardá una copia del PDF sin contraseña y agregá esa |
+| Dice que el archivo está dañado o incompleto | Pedí que te lo manden de nuevo. Lo que ya tenías no cambió |
 | No puede leer una foto | Guardala como JPG o sacala de nuevo |
 | Dice que es un archivo de MuseScore | En MuseScore, exportalo como MusicXML |
 | La conversión tiene muchos errores | Conseguí el PDF original en lugar de una foto, o seguí con el PDF: se puede leer y anotar igual |

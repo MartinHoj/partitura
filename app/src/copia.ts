@@ -1,50 +1,26 @@
-import { unzipSync, Zip, ZipDeflate, ZipPassThrough } from 'fflate'
 import * as datos from './datos'
-import type { Contenido, MarcaGuardada, Obra, Version } from './datos'
+import type { Lista, MarcaGuardada, Obra, Version } from './datos'
+import { esRegistro, guardarRegistro, leerRegistro, type Registro } from './registro'
+import { crearZip, EXTENSION, INDICE, nombrarCarpeta, sacar } from './zip'
 
 /** Lo que describe la copia. Los archivos van sueltos en carpetas, para poder usarlos sin la app. */
 interface Indice {
   formato: number
   creada: number
   obras: { obra: Obra; marcas: MarcaGuardada[]; archivos: { version: Version; ruta: string; cambiado: number }[] }[]
+  /** Las copias anteriores no las tienen. */
+  listas?: Lista[]
+  /** El registro de su voz, si lo marcó. */
+  registro?: Registro
 }
 
 const FORMATO = 1
-const INDICE = 'partitura.json'
-const EXTENSION: Record<Version, string> = { pdf: 'original.pdf', digital: 'digital.musicxml' }
-
-const aBytes = (c: Contenido) => (typeof c === 'string' ? new TextEncoder().encode(c) : new Uint8Array(c))
-
-/** Un nombre de carpeta que sirva en cualquier sistema y no se repita. */
-function nombrarCarpeta(titulo: string, usadas: Set<string>): string {
-  const limpio = titulo.replace(/[\\/:*?"<>|\p{Cc}]/gu, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+|\.+$/g, '').slice(0, 80) || 'Sin título'
-  let nombre = limpio
-  for (let i = 2; usadas.has(nombre.toLowerCase()); i++) nombre = `${limpio} (${i})`
-  usadas.add(nombre.toLowerCase())
-  return nombre
-}
 
 /** Escribe toda la biblioteca en un ZIP, de a una obra por vez para no llenar la memoria. */
 export async function guardarCopia(escribir: (trozo: Uint8Array) => Promise<void>, alAvanzar?: (hechas: number, total: number) => void): Promise<void> {
-  const cola: Uint8Array[] = []
-  let falla: Error | undefined
-  const zip = new Zip((error, trozo) => {
-    if (error) falla = error
-    else cola.push(trozo)
-  })
-  const vaciar = async () => {
-    if (falla) throw falla
-    for (const trozo of cola.splice(0)) await escribir(trozo)
-  }
-  const sumar = async (ruta: string, contenido: Uint8Array, comprimir: boolean) => {
-    const entrada = comprimir ? new ZipDeflate(ruta, { level: 6 }) : new ZipPassThrough(ruta)
-    zip.add(entrada)
-    entrada.push(contenido, true)
-    await vaciar()
-  }
-
+  const zip = crearZip(escribir)
   const obras = await datos.listarObras()
-  const indice: Indice = { formato: FORMATO, creada: Date.now(), obras: [] }
+  const indice: Indice = { formato: FORMATO, creada: Date.now(), obras: [], listas: await datos.listarListas(), registro: leerRegistro() }
   const usadas = new Set<string>()
   for (const [i, { id }] of obras.entries()) {
     alAvanzar?.(i, obras.length)
@@ -53,34 +29,33 @@ export async function guardarCopia(escribir: (trozo: Uint8Array) => Promise<void
     const guardados = []
     for (const a of archivos) {
       const ruta = `${carpeta}/${EXTENSION[a.version]}`
-      await sumar(ruta, aBytes(a.contenido), a.version === 'digital')
+      await zip.sumar(ruta, a.contenido)
       guardados.push({ version: a.version, ruta, cambiado: a.cambiado })
     }
     indice.obras.push({ obra, marcas, archivos: guardados })
   }
-  await sumar(INDICE, aBytes(JSON.stringify(indice)), true)
-  zip.end()
-  await vaciar()
+  await zip.sumar(INDICE, JSON.stringify(indice))
+  await zip.terminar()
   alAvanzar?.(obras.length, obras.length)
 }
 
-export interface Recuperado { obras: number; marcas: number; total: number }
+export interface Recuperado { obras: number; marcas: number; listas: number; total: number }
 
 /** Trae a la biblioteca lo que falte de una copia. */
 export async function recuperarCopia(contenido: Uint8Array): Promise<Recuperado> {
-  const sacar = (ruta: string) => unzipSync(contenido, { filter: (f) => f.name === ruta })[ruta]
-  let indice: Indice
+  let indice: Indice & { tipo?: string }
   try {
-    indice = JSON.parse(new TextDecoder().decode(sacar(INDICE)!))
+    indice = JSON.parse(new TextDecoder().decode(sacar(contenido, INDICE)!))
     if (!Array.isArray(indice.obras)) throw new Error()
   } catch {
     throw new Error('Ese archivo no es una copia de Partitura.')
   }
+  if (indice.tipo === 'compartida') throw new Error('Es una obra que te mandaron, no una copia. Agregala con el botón Agregar.')
   if (indice.formato > FORMATO) throw new Error('Esa copia es de una versión más nueva de Partitura. Actualizá la app.')
-  const resultado: Recuperado = { obras: 0, marcas: 0, total: indice.obras.length }
+  const resultado: Recuperado = { obras: 0, marcas: 0, listas: 0, total: indice.obras.length }
   for (const { obra, marcas, archivos } of indice.obras) {
     const leidos = archivos.map(({ version, ruta, cambiado }) => {
-      const bytes = sacar(ruta)
+      const bytes = sacar(contenido, ruta)
       if (!bytes) throw new Error(`La copia está incompleta: falta “${ruta}”.`)
       return { obraId: obra.id, version, cambiado, contenido: version === 'digital' ? new TextDecoder().decode(bytes) : bytes.slice().buffer }
     })
@@ -88,5 +63,7 @@ export async function recuperarCopia(contenido: Uint8Array): Promise<Recuperado>
     if (r.obra) resultado.obras++
     resultado.marcas += r.marcas
   }
+  for (const l of indice.listas ?? []) if (await datos.recuperarLista(l)) resultado.listas++
+  if (!leerRegistro() && esRegistro(indice.registro)) guardarRegistro(indice.registro)
   return resultado
 }

@@ -10,8 +10,9 @@ const MAX_ARCHIVO = 30 * 1024 * 1024
 const MAX_CUENTA = 400 * 1024 * 1024
 
 export interface Registro {
-  tipo: 'obra' | 'marca'
+  tipo: 'obra' | 'marca' | 'lista'
   id: string
+  /** La obra a la que pertenece. Una obra o una lista se nombra a sí misma. */
   obra: string
   cambiada: number
   borrada: boolean
@@ -106,7 +107,7 @@ const esFecha = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 export function comprobar(cuerpo: unknown): { desde: number; registros: Registro[] } {
   const { desde, registros } = (cuerpo ?? {}) as { desde?: unknown; registros?: unknown }
   const valido = (r: Partial<Registro> | null) =>
-    !!r && (r.tipo === 'obra' || r.tipo === 'marca') && esTexto(r.id, 64) && esTexto(r.obra, 64) && (r.tipo === 'marca' || r.id === r.obra)
+    !!r && (r.tipo === 'obra' || r.tipo === 'marca' || r.tipo === 'lista') && esTexto(r.id, 64) && esTexto(r.obra, 64) && (r.tipo === 'marca' || r.id === r.obra)
     && esFecha(r.cambiada) && typeof r.borrada === 'boolean' && typeof r.datos === 'object' && r.datos !== null && !Array.isArray(r.datos)
   if (!esFecha(desde) || !Array.isArray(registros) || registros.length > MAX_REGISTROS || !registros.every(valido)) {
     throw new Rechazo(422, 'no_valido', 'La app mandó datos que el servidor no entiende. Puede faltar actualizarla.')

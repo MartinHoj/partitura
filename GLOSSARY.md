@@ -44,12 +44,44 @@ _Avoid_: Cambio de tono, modulación
 Una marca del cantante sobre una obra: resaltado, trazo, texto o símbolo musical.
 _Avoid_: Nota (se confunde con la nota musical), comentario
 
+**Mi parte**:
+Qué canta en una obra quien usa la app, y si suena una octava más abajo de lo escrito. Viaja con la obra.
+_Avoid_: Mi voz, rol
+
+**Registro**:
+De la nota más grave a la más aguda que el cantante canta cómodo. Es de la persona y vale para todas las obras. Una nota que lo pasa queda fuera del registro.
+_Avoid_: Tesitura (es de la obra, no de la persona), rango, extensión
+
+**Tramo**:
+Compases seguidos, del primero al último. Se elige tocando los dos, para repetirlo o para ocultarlo.
+_Avoid_: Loop, sección, fragmento
+
+**Cuenta previa**:
+Un compás de golpes antes de que empiece la música, para entrar a tiempo.
+_Avoid_: Precuenta, count-in
+
+**Grabación**:
+La voz del cantante en una obra, cantada sobre el acompañamiento o sola. Queda en el dispositivo donde se hizo.
+_Avoid_: Toma, audio (se confunde con el sonido de la partitura)
+
+**Atraso**:
+Cuánto tarda el dispositivo entre que hace sonar algo y lo graba. Se mide una vez y se descuenta, para que la voz y el acompañamiento queden juntos.
+_Avoid_: Latencia, delay
+
+**Lista**:
+Obras de la biblioteca en el orden en que se cantan, para un ensayo o un concierto. Una obra puede estar en varias listas, y sacarla de una no la elimina.
+_Avoid_: Setlist, carpeta, repertorio
+
+**Obra compartida**:
+Una obra que una persona le manda a otra en un archivo, con sus versiones y, si quiere, sus anotaciones. No lleva el tono, “Mi parte” ni las grabaciones de quien la manda. También se puede compartir una lista con sus obras.
+_Avoid_: Copia (es de toda la biblioteca), exportación (es un PDF)
+
 **Copia en un archivo**:
-Un archivo con todas las obras y anotaciones, que el cantante guarda donde quiera y puede recuperar.
+Un archivo con todas las obras, anotaciones y listas, que el cantante guarda donde quiera y puede recuperar.
 _Avoid_: Backup, exportación
 
 **Copia en línea**:
-Las obras y anotaciones guardadas en el servidor, iguales en todos los dispositivos de una misma cuenta.
+Las obras, anotaciones y listas guardadas en el servidor, iguales en todos los dispositivos de una misma cuenta.
 _Avoid_: Nube, respaldo
 
 **Ancla**:

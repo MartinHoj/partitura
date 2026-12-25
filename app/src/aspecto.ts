@@ -12,13 +12,17 @@ export interface Aspecto {
   color: keyof typeof COLORES
   /** Deja la partitura en papel blanco, sea cual sea el fondo. */
   papelBlanco: boolean
+  /** Saca de la hoja el botón que da la nota. */
+  sinNota?: boolean
+  /** Pasa de a media página: arriba la que sigue, abajo la que se está leyendo. */
+  mediaPagina?: boolean
 }
 
 /** Es de cada dispositivo: no viaja con las obras. */
 const GUARDADO = 'aspecto'
 const INICIAL: Aspecto = { tema: 'claro', color: 'azul', papelBlanco: false }
 
-const leer = (): Aspecto => ({ ...INICIAL, ...(JSON.parse(localStorage.getItem(GUARDADO) ?? '{}') as Partial<Aspecto>) })
+export const leerAspecto = (): Aspecto => ({ ...INICIAL, ...(JSON.parse(localStorage.getItem(GUARDADO) ?? '{}') as Partial<Aspecto>) })
 
 export function resolver({ tema, papelBlanco }: Aspecto, tabletOscura: boolean): { app: Fondo; hoja: Fondo } {
   const app = tema === 'auto' ? (tabletOscura ? 'oscuro' : 'claro') : tema
@@ -26,7 +30,7 @@ export function resolver({ tema, papelBlanco }: Aspecto, tabletOscura: boolean):
 }
 
 function aplicar() {
-  const aspecto = leer()
+  const aspecto = leerAspecto()
   const { app, hoja } = resolver(aspecto, matchMedia('(prefers-color-scheme: dark)').matches)
   const raiz = document.documentElement
   Object.assign(raiz.dataset, { fondo: app, hoja, color: aspecto.color })
@@ -43,7 +47,7 @@ export function iniciarAspecto() {
 }
 
 export function useAspecto(): [Aspecto, (cambio: Partial<Aspecto>) => void] {
-  const [aspecto, setAspecto] = useState(leer)
+  const [aspecto, setAspecto] = useState(leerAspecto)
   return [aspecto, (cambio) => {
     const nuevo = { ...aspecto, ...cambio }
     localStorage.setItem(GUARDADO, JSON.stringify(nuevo))

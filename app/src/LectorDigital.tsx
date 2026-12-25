@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { leerCajas, masCercana, type Caja } from './anclas'
-import { Hoja } from './Hoja'
+import { DarLaNota } from './DarLaNota'
+import { Hoja, type Anotar } from './Hoja'
 import { abrir, buscarPagina, dibujar } from './motor'
+import { elegirCorte, type Renglon } from './mitades'
 import { leerPartes, pentagramasVisibles } from './partes'
-import { ladoTocado, type PropsVista } from './vista'
+import { ladoTocado, vistaDe, type PropsVista } from './vista'
 import { useMedidas } from './useMedidas'
 import { usePedal } from './usePedal'
 
@@ -12,28 +14,64 @@ interface Props extends PropsVista {
   dudosos: string[]
   /** El compás que se escucha o que se está eligiendo. La página lo sigue. */
   senalado?: string
+  tramo?: [number, number]
   /** Tocar la música elige un compás. Los costados siguen pasando de página, salvo que se esté eligiendo. */
   alTocarCompas?: (compas: string) => void
   eligiendo?: boolean
+  /** Las notas para mirar, por su identificador: fuera de su registro o desafinadas. */
+  pintadas?: Set<string>
 }
 
-export function LectorDigital({ musicxml, dudosos, senalado, alTocarCompas, eligiendo, lectura, alLeer, alFallar, alCronometrar, ...anotar }: Props) {
-  const [zona, medidas] = useMedidas<HTMLElement>()
+interface PropsPagina {
+  svg: string
+  /** Cuál es cada pentagrama en la partitura completa. */
+  numeros: number[]
+  alUbicar: (cajas: Caja[], renglones: Renglon[]) => void
+  anotar: Anotar & { dudosos: string[]; senalado?: string; tramo?: [number, number] }
+  pintadas?: Set<string>
+}
+
+function Pagina({ svg, numeros, alUbicar, anotar, pintadas }: PropsPagina) {
   const musica = useRef<HTMLDivElement>(null)
-  const [posicion, setPosicion] = useState<{ pagina: number; paginas: number; carga: number }>()
-  const [svg, setSvg] = useState('')
   const [cajas, setCajas] = useState<Caja[]>([])
+  useLayoutEffect(() => {
+    const m = musica.current!
+    m.innerHTML = svg
+    const nuevas = leerCajas(m, numeros)
+    setCajas(nuevas)
+    const { top } = m.getBoundingClientRect()
+    alUbicar(nuevas, [...m.querySelectorAll('g.system')].map((s) => s.getBoundingClientRect()).map((r) => ({ arriba: r.top - top, abajo: r.bottom - top })))
+  }, [svg])
+  useLayoutEffect(() => {
+    for (const n of musica.current!.querySelectorAll('g.note')) n.classList.toggle('pintada', !!pintadas?.has(n.id))
+  }, [svg, pintadas])
+  return <Hoja {...anotar} cajas={cajas}><div ref={musica} className="musica" /></Hoja>
+}
+
+export function LectorDigital({ musicxml, dudosos, senalado, tramo, alTocarCompas, eligiendo, lectura, alLeer, alFallar, alCronometrar, enElFinal, alPasarse, conNota, media, pintadas, ...anotar }: Props) {
+  const [zona, medidas] = useMedidas<HTMLElement>()
+  const [posicion, setPosicion] = useState<{ pagina: number; paginas: number; carga: number }>()
+  const [hoja, setHoja] = useState<{ pagina: number; svg: string }>()
+  const [siguiente, setSiguiente] = useState<{ pagina: number; svg: string }>()
+  const [cajas, setCajas] = useState<Caja[]>([])
+  const [renglones, setRenglones] = useState<{ actual: Renglon[]; siguiente: Renglon[] }>({ actual: [], siguiente: [] })
+  /** La página que ya deja ver arriba la que sigue. */
+  const [mitad, setMitad] = useState<number>()
+  const dibujadas = useRef(new Map<string, ReturnType<typeof dibujar>>())
   const { tamano, semitonos, partes, ocultos } = lectura
   const todas = useMemo(() => leerPartes(musicxml), [musicxml])
+  const numeros = useMemo(() => pentagramasVisibles(todas, partes), [todas, partes])
   const compas = useRef(lectura.compas)
+  const desdeElFinal = useRef(enElFinal)
 
   useEffect(() => {
     if (!medidas) return
     let vigente = true
-    abrir(musicxml, { ...medidas, tamano, semitonos, partes, ocultos }, compas.current).then(
+    abrir(musicxml, vistaDe(medidas, lectura), compas.current).then(
       ({ pagina, paginas, ms }) => {
         if (!vigente) return
-        setPosicion((p) => ({ pagina, paginas, carga: (p?.carga ?? 0) + 1 }))
+        setMitad(undefined)
+        setPosicion((p) => ({ pagina: desdeElFinal.current ? paginas : pagina, paginas, carga: (p?.carga ?? 0) + 1 }))
         alCronometrar({ preparar: ms })
       },
       (e: Error) => vigente && alFallar(e.message),
@@ -46,43 +84,69 @@ export function LectorDigital({ musicxml, dudosos, senalado, alTocarCompas, elig
     if (!posicion) return
     let vigente = true
     const inicio = performance.now()
-    dibujar(posicion.pagina).then(
-      (r) => {
+    const { pagina, paginas, carga } = posicion
+    const traer = (n: number) => {
+      const clave = `${carga} ${n}`
+      const pedida = dibujadas.current.get(clave) ?? dibujar(n)
+      dibujadas.current.delete(clave)
+      dibujadas.current.set(clave, pedida)
+      pedida.catch(() => dibujadas.current.delete(clave))
+      // Alcanza con la página actual, la anterior y la siguiente.
+      for (const vieja of dibujadas.current.keys()) if (dibujadas.current.size > 3) dibujadas.current.delete(vieja)
+      return pedida
+    }
+    const actual = traer(pagina)
+    const otra = media && pagina < paginas ? traer(pagina + 1).then(({ svg }) => ({ pagina: pagina + 1, svg })) : Promise.resolve(undefined)
+    otra.then((h) => vigente && setSiguiente(h), () => {})
+    // Al volver a una página a medias hacen falta las dos juntas, para que no se la vea entera un instante.
+    Promise.all([actual, mitad === pagina ? otra : undefined]).then(
+      ([r]) => {
         if (!vigente) return
-        setSvg(r.svg)
+        setHoja({ pagina, svg: r.svg })
         requestAnimationFrame(() => alCronometrar({ pagina: performance.now() - inicio }))
       },
       (e: Error) => vigente && alFallar(e.message),
     )
     return () => { vigente = false }
-  }, [posicion])
+  }, [posicion, media])
 
-  useLayoutEffect(() => {
-    if (!svg) return
-    musica.current!.innerHTML = svg
-    const nuevas = leerCajas(musica.current!, pentagramasVisibles(todas, partes))
+  function ubicar(nuevas: Caja[], actual: Renglon[]) {
     setCajas(nuevas)
+    setRenglones((r) => ({ ...r, actual }))
+    desdeElFinal.current = false
     // El compás recordado cambia solo al salir de su página: así, agrandar y achicar vuelve al mismo lugar.
     const primero = nuevas[0]?.compas
     if (primero && !nuevas.some((c) => c.compas === compas.current)) {
       compas.current = primero
       alLeer({ compas: primero })
     }
-  }, [svg])
+  }
+
+  const corte = useMemo(
+    () => (media && medidas && hoja && siguiente?.pagina === hoja.pagina + 1 ? elegirCorte(renglones.actual, renglones.siguiente, medidas.alto) : undefined),
+    [media, medidas, hoja, siguiente, renglones],
+  )
+  const aMedias = corte && mitad === hoja!.pagina
 
   useEffect(() => {
     if (!senalado || eligiendo || cajas.some((c) => c.compas === senalado)) return
     let vigente = true
     buscarPagina(senalado).then((pagina) => vigente && pagina && setPosicion((p) => p && { ...p, pagina }), () => undefined)
     return () => { vigente = false }
-    // Dar vuelta la página a mano no la trae de vuelta: recién la mueve el compás siguiente.
-  }, [senalado])
+    // Dar vuelta la página a mano no la trae de vuelta: recién la mueve el compás siguiente, o terminar de elegir.
+  }, [senalado, eligiendo])
 
-  function pasar(paso: number) {
-    setPosicion((p) => {
-      const pagina = p && Math.min(p.paginas, Math.max(1, p.pagina + paso))
-      return p && pagina !== p.pagina ? { ...p, pagina: pagina! } : p
-    })
+  function pasar(paso: -1 | 0 | 1) {
+    if (!posicion || !paso) return
+    if (hoja?.pagina === posicion.pagina) {
+      if (paso > 0 && corte && !aMedias) return setMitad(posicion.pagina)
+      if (paso < 0 && aMedias) return setMitad(undefined)
+    }
+    const pagina = posicion.pagina + paso
+    if (pagina >= 1 && pagina <= posicion.paginas) {
+      if (paso < 0) setMitad(pagina)
+      setPosicion({ ...posicion, pagina })
+    } else if (hoja) alPasarse?.(paso)
   }
 
   usePedal(pasar)
@@ -91,18 +155,28 @@ export function LectorDigital({ musicxml, dudosos, senalado, alTocarCompas, elig
     if (anotar.herramienta !== 'leer' || (e.target as Element).closest('button')) return
     const lado = eligiendo ? 0 : ladoTocado(e)
     if (lado || !alTocarCompas) return pasar(lado)
-    const r = musica.current!.getBoundingClientRect()
+    const r = e.currentTarget.getBoundingClientRect()
     const caja = masCercana({ x: e.clientX - r.left, y: e.clientY - r.top }, cajas)
     if (caja) alTocarCompas(caja.compas)
   }
 
+  const comun = { ...anotar, dudosos, senalado, tramo }
   return (
     <main ref={zona} onClick={tocar}>
-      {!svg && <p>Abriendo…</p>}
-      <Hoja {...anotar} cajas={cajas} dudosos={dudosos} senalado={senalado}>
-        <div ref={musica} className="musica" />
-      </Hoja>
-      {posicion && !eligiendo && <span className="numero">{posicion.pagina} / {posicion.paginas}</span>}
+      {!hoja && <p>Abriendo…</p>}
+      {hoja && <Pagina svg={hoja.svg} numeros={numeros} alUbicar={ubicar} anotar={comun} pintadas={pintadas} />}
+      {/* La que sigue se dibuja antes de mostrarla: hay que medirla para saber dónde cortar. */}
+      {media && hoja && siguiente?.pagina === hoja.pagina + 1 && (
+        <div className="arriba" style={aMedias ? { height: corte.corte } : { visibility: 'hidden', height: 0 }}>
+          <div style={{ height: aMedias ? corte.hasta : 0 }}>
+            <div className="completa" style={{ height: medidas?.alto }}>
+              <Pagina svg={siguiente.svg} numeros={numeros} alUbicar={(_, r) => setRenglones((antes) => ({ ...antes, siguiente: r }))} anotar={comun} pintadas={pintadas} />
+            </div>
+          </div>
+        </div>
+      )}
+      {conNota && hoja && <DarLaNota musicxml={musicxml} compas={cajas[0]?.compas} lectura={lectura} alLeer={alLeer} />}
+      {posicion && !eligiendo && <span className="numero">{posicion.pagina}{aMedias && `–${posicion.pagina + 1}`} / {posicion.paginas}</span>}
       {posicion && eligiendo && (
         <div className="grupo paginas">
           <button aria-label="Página anterior" disabled={posicion.pagina <= 1} onClick={() => pasar(-1)}>‹</button>
