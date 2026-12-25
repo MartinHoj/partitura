@@ -22,7 +22,7 @@ Nació para un cantante de coro que leía sus partituras en un lector de PDF com
 - **Oculta** partes o compases, por ejemplo el piano, para ver solo la voz.
 - **Toca** la partitura, con velocidad y volumen por parte.
 - **Corrige** los errores de la conversión, con el original al lado.
-- **Tema oscuro** para leer con poca luz, también en la partitura.
+- **Cambia de colores**: fondo claro, sepia, oscuro o negro, también en la partitura, y cinco colores para los botones.
 - **Guarda copias** en un archivo o en línea, entre dispositivos.
 
 ## Estado

@@ -1,35 +1,42 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { useState } from 'react'
 
+/** Los colores de cada fondo y de cada color están en `estilo.css`. */
+export const FONDOS = { claro: 'Claro', sepia: 'Sepia', oscuro: 'Oscuro', negro: 'Negro' } as const
+export const COLORES = { azul: 'Azul', verde: 'Verde', bordo: 'Bordó', violeta: 'Violeta', gris: 'Gris' } as const
+export type Fondo = keyof typeof FONDOS
+
 export interface Aspecto {
-  /** `auto` sigue el tema de la tablet. */
-  tema: 'claro' | 'oscuro' | 'auto'
-  /** Con el tema oscuro, deja la partitura en papel blanco. */
+  /** `auto` es claro u oscuro, según el tema de la tablet. */
+  tema: Fondo | 'auto'
+  color: keyof typeof COLORES
+  /** Deja la partitura en papel blanco, sea cual sea el fondo. */
   papelBlanco: boolean
 }
 
 /** Es de cada dispositivo: no viaja con las obras. */
 const GUARDADO = 'aspecto'
-const INICIAL: Aspecto = { tema: 'claro', papelBlanco: false }
+const INICIAL: Aspecto = { tema: 'claro', color: 'azul', papelBlanco: false }
 
 const leer = (): Aspecto => ({ ...INICIAL, ...(JSON.parse(localStorage.getItem(GUARDADO) ?? '{}') as Partial<Aspecto>) })
 
-export function resolver({ tema, papelBlanco }: Aspecto, tabletOscura: boolean): { app: boolean; hoja: boolean } {
-  const app = tema === 'oscuro' || (tema === 'auto' && tabletOscura)
-  return { app, hoja: app && !papelBlanco }
+export function resolver({ tema, papelBlanco }: Aspecto, tabletOscura: boolean): { app: Fondo; hoja: Fondo } {
+  const app = tema === 'auto' ? (tabletOscura ? 'oscuro' : 'claro') : tema
+  return { app, hoja: papelBlanco ? 'claro' : app }
 }
 
 function aplicar() {
-  const oscura = resolver(leer(), matchMedia('(prefers-color-scheme: dark)').matches)
+  const aspecto = leer()
+  const { app, hoja } = resolver(aspecto, matchMedia('(prefers-color-scheme: dark)').matches)
   const raiz = document.documentElement
-  raiz.toggleAttribute('data-oscura', oscura.app)
-  raiz.toggleAttribute('data-hoja-oscura', oscura.hoja)
+  Object.assign(raiz.dataset, { fondo: app, hoja, color: aspecto.color })
   document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = getComputedStyle(raiz).getPropertyValue('--fondo')
   // La hora y la batería se dibujan sobre el fondo de la app.
-  if (Capacitor.isNativePlatform()) void SystemBars.setStyle({ style: oscura.app ? SystemBarsStyle.Dark : SystemBarsStyle.Light })
+  const oscura = app === 'oscuro' || app === 'negro'
+  if (Capacitor.isNativePlatform()) void SystemBars.setStyle({ style: oscura ? SystemBarsStyle.Dark : SystemBarsStyle.Light })
 }
 
-/** Pone el tema guardado y sigue los cambios de la tablet. */
+/** Pone el aspecto guardado y sigue los cambios de la tablet. */
 export function iniciarAspecto() {
   aplicar()
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicar)

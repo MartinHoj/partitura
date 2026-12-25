@@ -3,29 +3,57 @@
 @font-face { font-family: Times; font-weight: 400; font-style: italic; src: url('@fontsource/tinos/files/tinos-latin-400-italic.woff2') format('woff2'); }
 @font-face { font-family: Times; font-weight: 700; font-style: normal; src: url('@fontsource/tinos/files/tinos-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: Times; font-weight: 700; font-style: italic; src: url('@fontsource/tinos/files/tinos-latin-700-italic.woff2') format('woff2'); }
-:root {
+/* Cada fondo y cada color se eligen en Ajustes. Los selectores sin `:root` sirven también para las muestras. */
+:root, [data-fondo='claro'] {
   color-scheme: light;
   --fondo: #f6f4ee; --ventana: #f6f4ee; --control: #fff; --mesa: #e9e5da; --velo: rgb(31 29 26 / 45%); --sombra: rgb(31 29 26 / 25%);
   --texto: #1f1d1a; --tenue: #6d675b; --linea: #ddd8cb; --borde: #cfc8b8;
-  --principal: #27406b; --titulo: #27406b; --info: #e6ecf6;
   --peligro: #a3142c; --peligro-borde: #dcb3ba; --peligro-fondo: #f8e9eb;
-  /* La hoja y lo que se dibuja en ella. */
-  --papel: #fff; --tinta: #000; --tinta-tenue: #6d675b;
-  --marca: #c81e3a; --resaltador: #ffd400; --resaltado: 0.55;
-  --elegida: #0b62d6; --senalado: 0.16; --dudosa: #d9700f;
-  font: 16px/1.3 system-ui, sans-serif; color: var(--texto); background: var(--fondo);
 }
-:root[data-oscura] {
+[data-fondo='sepia'] {
+  --fondo: #efe2c8; --ventana: #f5ebd6; --control: #fbf4e5; --mesa: #dfd0b2;
+  --texto: #33271a; --tenue: #685740; --linea: #dccdaf; --borde: #c9b793;
+  --peligro: #9c1c2e; --peligro-borde: #d9a9a0; --peligro-fondo: #f6dcd0;
+}
+[data-fondo='oscuro'], [data-fondo='negro'] {
   color-scheme: dark;
   --fondo: #1b1a18; --ventana: #262421; --control: #2e2c28; --mesa: #100f0e; --velo: rgb(0 0 0 / 60%); --sombra: rgb(0 0 0 / 60%);
   --texto: #ebe7de; --tenue: #a8a193; --linea: #38352f; --borde: #514d45;
-  --principal: #3d5f9c; --titulo: #a9c3f0; --info: #26324a;
   --peligro: #ff9dab; --peligro-borde: #74414a; --peligro-fondo: #45262c;
 }
-:root[data-hoja-oscura] {
+[data-fondo='negro'] {
+  --fondo: #000; --ventana: #161616; --control: #1e1e1e; --mesa: #000;
+  --texto: #f2f2f2; --tenue: #a6a6a6; --linea: #2e2e2e; --borde: #4c4c4c;
+}
+/* La hoja y lo que se dibuja en ella. */
+:root, [data-hoja='claro'] {
+  --papel: #fff; --tinta: #000; --tinta-tenue: #6d675b;
+  --marca: #c81e3a; --resaltador: #ffd400; --resaltado: 0.55;
+  --elegida: #0b62d6; --senalado: 0.16; --dudosa: #d9700f;
+}
+[data-hoja='sepia'] {
+  --papel: #f8eed9; --tinta: #2b1f12; --tinta-tenue: #685740;
+  --marca: #b3122f; --resaltador: #ffc61a; --resaltado: 0.6;
+  --elegida: #0a55bd; --senalado: 0.18; --dudosa: #b85a00;
+}
+[data-hoja='oscuro'], [data-hoja='negro'] {
   --papel: #1b1a18; --tinta: #ebe7de; --tinta-tenue: #a8a193;
   --marca: #ff7285; --resaltador: #ffd400; --resaltado: 0.38;
   --elegida: #74b0ff; --senalado: 0.3; --dudosa: #ff9b40;
+}
+[data-hoja='negro'] { --papel: #000; --tinta: #f2f2f2; --tinta-tenue: #a6a6a6; }
+/* De cada color, un tono para los fondos claros, uno para los botones sobre fondo oscuro y uno para los títulos sobre fondo oscuro. */
+:root, [data-color='azul'] { --fuerte: #27406b; --medio: #3d5f9c; --suave: #a9c3f0; }
+[data-color='verde'] { --fuerte: #1f5137; --medio: #2f7350; --suave: #9fd6b6; }
+[data-color='bordo'] { --fuerte: #7a2237; --medio: #a03a52; --suave: #f0aebb; }
+[data-color='violeta'] { --fuerte: #513272; --medio: #7350a0; --suave: #cfb6ef; }
+[data-color='gris'] { --fuerte: #45413a; --medio: #6b665d; --suave: #cfc9bd; }
+:root {
+  --principal: var(--fuerte); --titulo: var(--fuerte); --info: color-mix(in srgb, var(--medio) 12%, var(--control));
+  font: 16px/1.3 system-ui, sans-serif; color: var(--texto); background: var(--fondo);
+}
+:root:is([data-fondo='oscuro'], [data-fondo='negro']) {
+  --principal: var(--medio); --titulo: var(--suave); --info: color-mix(in srgb, var(--medio) 35%, var(--fondo));
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -78,6 +106,10 @@ dialog::backdrop { background: var(--velo); }
 form, .confirmar { display: grid; gap: 14px; }
 .confirmar section { display: contents; }
 h2 { margin: 0; font-size: 18px; }
+.opciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.muestra { width: 20px; height: 20px; margin-right: 7px; border: 1px solid var(--borde); border-radius: 50%; background: var(--fondo); }
+.muestra[data-color] { border-color: #fff; background: var(--medio); }
+.muestra.auto { background: linear-gradient(135deg, #f6f4ee 50%, #1b1a18 50%); }
 form label:not(.boton) { display: grid; gap: 4px; font-size: 14px; }
 form input:not([type='file']) { font-size: 16px; }
 .espacio { flex: 1; }
@@ -99,7 +131,7 @@ form input:not([type='file']) { font-size: 16px; }
 .instructivo li + li { margin-top: 8px; }
 .capturas { display: flex; gap: 14px; }
 .capturas img { width: min(260px, calc(50% - 7px)); height: auto; border: 1px solid var(--borde); border-radius: 10px; }
-[data-oscura] .capturas img { filter: brightness(0.8); }
+[data-fondo='oscuro'] .capturas img, [data-fondo='negro'] .capturas img { filter: brightness(0.8); }
 .instructivo table { width: 100%; border-collapse: collapse; }
 .instructivo th, .instructivo td { padding: 9px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--linea); }
 .instructivo th { background: var(--info); }
@@ -115,7 +147,7 @@ main { position: relative; flex: 1; min-height: 0; overflow: hidden; color: var(
 /* Verovio pone un svg dentro de otro, cada uno con su color. */
 .musica svg, .copia svg { color: var(--tinta); fill: var(--tinta); }
 /* El PDF y las fotos son tinta sobre fondo transparente: alcanza con aclararla, y los colores se conservan. */
-[data-hoja-oscura] :is(.papel, .hojaOriginal) > canvas { filter: invert(0.92) hue-rotate(180deg); }
+[data-hoja='oscuro'] :is(.papel, .hojaOriginal) > canvas, [data-hoja='negro'] :is(.papel, .hojaOriginal) > canvas { filter: invert(0.92) hue-rotate(180deg); }
 .papel > canvas { width: 100%; height: 100%; }
 .capa { pointer-events: none; }
 .resaltador > canvas.capa, g.resaltador { opacity: var(--resaltado); }

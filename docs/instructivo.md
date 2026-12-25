@@ -142,17 +142,23 @@ Con **↶** se deshace cada cambio. Al terminar, tocá **Listo**.
 - **Eliminar** está en esa misma ventana y pide confirmación. No se puede deshacer.
 - Si tenés más de seis obras, aparece un buscador por título o autor.
 
-## Tema oscuro
+## Cambiar los colores
 
-<img src="capturas/oscuro.png" width="300" alt="Un PDF con anotaciones en el tema oscuro"> <img src="capturas/ajustes.png" width="300" alt="La ventana Ajustes">
+<img src="capturas/ajustes.png" width="300" alt="La ventana Ajustes, con el fondo sepia y el color verde"> <img src="capturas/sepia.png" width="300" alt="Un PDF con anotaciones en fondo sepia"> <img src="capturas/oscuro.png" width="300" alt="El mismo PDF en fondo oscuro">
 
-En la biblioteca, tocá **Ajustes** y elegí el aspecto:
+En la biblioteca, tocá **Ajustes**. El cambio se ve en el momento.
+
+**Fondo**
 
 - **Claro**: el de siempre.
-- **Oscuro**: letras claras sobre fondo oscuro, para leer con poca luz sin encandilar.
-- **Automático**: cambia solo, según el tema que tenga la tablet.
+- **Sepia**: un tono de papel antiguo, que cansa menos que el blanco.
+- **Oscuro**: letras claras sobre gris oscuro, para leer con poca luz.
+- **Negro**: igual, pero con más contraste.
+- **Automático**: claro u oscuro, según el tema que tenga la tablet.
 
-Con el tema oscuro, la partitura también se oscurece. Si la preferís como en el papel, elegí **Papel blanco**. Las anotaciones no cambian: solo se ven con colores que se distinguen sobre el fondo oscuro.
+**Color** cambia el de los botones: azul, verde, bordó, violeta o gris.
+
+**Partitura**: la hoja toma el color del fondo. Si la preferís como en el papel, elegí **Papel blanco**. Las anotaciones se conservan, con tonos que se distinguen sobre cada fondo.
 
 Se elige en cada dispositivo.
 
