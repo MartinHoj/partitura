@@ -1,17 +1,22 @@
+import type { Ajustes } from './partes'
+
 export interface Vista {
   ancho: number
   alto: number
   /** Escala del dibujo, en porcentaje. */
   tamano: number
   semitonos: number
+  partes?: Ajustes
+  /** Solo estos compases, contados desde 1, en una sola página tan alta como haga falta. */
+  tramo?: { desde: number; hasta: number }
 }
 
 export type Pedido =
-  | { id: number; tipo: 'abrir'; musicxml: string; vista: Vista }
+  | { id: number; tipo: 'abrir'; musicxml: string; vista: Vista; compas: string }
   | { id: number; tipo: 'pagina'; pagina: number }
 
 export type Respuesta =
-  | { id: number; ok: true; ms: number; paginas?: number; svg?: string }
+  | { id: number; ok: true; ms: number; paginas?: number; pagina?: number; svg?: string }
   | { id: number; ok: false; error: string }
 
 type SinId<T> = T extends unknown ? Omit<T, 'id'> : never
@@ -40,9 +45,10 @@ function pedir(pedido: SinId<Pedido>): Promise<Exito> {
   })
 }
 
-export async function abrir(musicxml: string, vista: Vista) {
-  const r = await pedir({ tipo: 'abrir', musicxml, vista })
-  return { paginas: r.paginas!, ms: r.ms }
+/** Arma la partitura y dice en qué página quedó el compás pedido. */
+export async function abrir(musicxml: string, vista: Vista, compas: string) {
+  const r = await pedir({ tipo: 'abrir', musicxml, vista, compas })
+  return { paginas: r.paginas!, pagina: r.pagina!, ms: r.ms }
 }
 
 export async function dibujar(pagina: number) {

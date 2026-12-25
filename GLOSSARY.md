@@ -20,6 +20,14 @@ _Avoid_: MusicXML, partitura convertida
 El paso de un PDF original a una partitura digital. Puede contener errores y se revisa.
 _Avoid_: Escaneo, importación
 
+**Compás dudoso**:
+Un compás de una conversión cuyas duraciones no cierran. La app lo señala para que se revise contra el PDF original.
+_Avoid_: Error, compás roto
+
+**Corrección**:
+Un cambio en las notas, la letra o los acordes guardados de la partitura digital, para que coincida con el PDF original.
+_Avoid_: Edición, arreglo
+
 **Parte**:
 Una línea o instrumento de la partitura digital que se puede mover u ocultar por separado, como la voz o el piano.
 _Avoid_: Pista, pentagrama, instrumento
@@ -31,6 +39,14 @@ _Avoid_: Cambio de tono, modulación
 **Anotación**:
 Una marca del cantante sobre una obra: resaltado, trazo, texto o símbolo musical.
 _Avoid_: Nota (se confunde con la nota musical), comentario
+
+**Copia en un archivo**:
+Un archivo con todas las obras y anotaciones, que el cantante guarda donde quiera y puede recuperar.
+_Avoid_: Backup, exportación
+
+**Copia en línea**:
+Las obras y anotaciones guardadas en el servidor, iguales en todos los dispositivos de una misma cuenta.
+_Avoid_: Nube, respaldo
 
 **Ancla**:
 El lugar al que pertenece una anotación. En la partitura digital es un compás o una nota; en el PDF original, un punto de la página.

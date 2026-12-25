@@ -3,12 +3,18 @@ name = "partitura-conversor"
 version = "0.1.0"
 description = "Convierte un PDF en una partitura digital con letra y acordes"
 license = "AGPL-3.0-only"
-requires-python = ">=3.11,<3.16"
-dependencies = ["numpy>=2.4.2,<3", "pypdfium2>=4,<6", "pillow>=12.1.1,<14"]
+requires-python = ">=3.11,<3.15"
+dependencies = [
+  "homr[cpu]==1.0.0",
+  "numpy>=2.4.2,<3",
+  "pillow>=12.1.1,<14",
+  "pypdfium2>=4,<6",
+  "starlette>=1,<2",
+]
 
-[project.optional-dependencies]
-notas = ["homr[cpu]==1.0.0"]
-dev = ["pytest>=8"]
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.28", {include-group = "servidor"}]
+servidor = ["uvicorn>=0.35,<1"]
 
 [build-system]
 requires = ["setuptools>=75"]
@@ -17,5 +23,11 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = ["partitura_conversor"]
 
+[tool.uv]
+# homr lo usa solo para leer el título, y trae sus propios modelos. Ver `_sin_lector_de_titulos`.
+override-dependencies = ["rapidocr ; python_version < '3'"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["ignore:Using `httpx`"]

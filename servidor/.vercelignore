@@ -1,0 +1,8 @@
+.env*
+.vercel
+node_modules
+scripts
+*.test.ts
+sincro
+neon.ts
+.neon

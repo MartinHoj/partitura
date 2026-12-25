@@ -1,7 +1,9 @@
 node_modules/
 dist/
+/app/public/pdfjs/
 .venv/
 __pycache__/
+*.egg-info/
 .pytest_cache/
 .env*
 .vercel/
@@ -17,3 +19,9 @@ local.properties
 *.musicxml
 !app/public/ejemplos/*.musicxml
 .claude/
+
+# Modelos de homr: se bajan al empaquetar.
+/conversor/modelos/
+
+# Se arma al publicar el servidor.
+/servidor/conversor.tgz

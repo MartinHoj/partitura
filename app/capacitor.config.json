@@ -3,9 +3,13 @@
   "appName": "Partitura",
   "webDir": "dist",
   "backgroundColor": "#f6f4ee",
+  "loggingBehavior": "none",
   "plugins": {
     "SystemBars": {
       "insetsHandling": "css"
+    },
+    "SocialLogin": {
+      "providers": { "google": true, "facebook": false, "apple": false, "twitter": false }
     }
   }
 }

@@ -1,0 +1,30 @@
+{
+  "name": "partitura-servidor",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "test": "tsc --noEmit && vitest run",
+    "empaquetar": "node scripts/empaquetar.mjs",
+    "publicar": "pnpm test && pnpm empaquetar && vercel deploy --prod",
+    "publicar:neon": "pnpm test && pnpm dlx neon@9 deploy --env .env.neon --no-env-pull"
+  },
+  "dependencies": {
+    "@neon/functions": "^0.12.0",
+    "@vercel/sandbox": "^5.4.1",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@neon/config": "^1.19.0",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

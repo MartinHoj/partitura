@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
@@ -114,10 +115,11 @@ def alinear(silabas: list[float], notas: list[float], descarte: float = 400) -> 
     return resultado
 
 
-def _agregar_letra(nota: ET.Element, silaba: str, estrofa: int) -> None:
+def _agregar_letra(nota: ET.Element, silaba: Texto, estrofa: int, viene_de_guion: bool) -> None:
     letra = ET.SubElement(nota, "lyric", number=str(estrofa))
-    ET.SubElement(letra, "syllabic").text = "single"
-    ET.SubElement(letra, "text").text = silaba
+    lugar = {(False, False): "single", (False, True): "begin", (True, True): "middle", (True, False): "end"}
+    ET.SubElement(letra, "syllabic").text = lugar[viene_de_guion, silaba.guion]
+    ET.SubElement(letra, "text").text = silaba.contenido
 
 
 def armar_acorde(cifrado: str) -> ET.Element:
@@ -160,6 +162,7 @@ def unir(raiz: ET.Element, textos: TextosDePagina) -> Resumen:
     alturas = [sum(n.y for n in s.voz) / len(s.voz) for s in sistemas]
     compases = raiz.findall("part")[0].findall("measure")
     silabas = ubicadas = acordes_ubicados = 0
+    abiertas: dict[int, bool] = {}  # Estrofas con una palabra que sigue en la próxima sílaba o sistema.
 
     for n, sistema in enumerate(sistemas):
         # La letra va entre el pentagrama de la voz y lo que tenga debajo.
@@ -173,8 +176,9 @@ def unir(raiz: ET.Element, textos: TextosDePagina) -> Resumen:
             silabas += len(palabras)
             for texto, j in zip(palabras, asignadas):
                 if j is not None:
-                    _agregar_letra(cantables[j].elemento, texto.contenido, estrofa)
+                    _agregar_letra(cantables[j].elemento, texto, estrofa, abiertas.get(estrofa, False))
                     ubicadas += 1
+                abiertas[estrofa] = texto.guion
 
     for acorde in sorted(textos.acordes, key=lambda a: a.x0, reverse=True):
         encima = [n for n, y in enumerate(alturas) if 0 < y - acorde.y < 400]
@@ -202,18 +206,80 @@ def _estrofas(renglones: list[list[Texto]]) -> list[list[Texto]]:
     return [r for r in letra if r[0].fuente == principal[0].fuente and len(r) * 2 >= len(principal)]
 
 
+def _pentagramas(parte: ET.Element) -> int:
+    return max((int(e.text or 1) for e in parte.iter("staves")), default=1)
+
+
+def _duracion(compas: ET.Element) -> int:
+    posicion = largo = 0
+    for e in compas:
+        valor = int(e.findtext("duration") or 0)
+        if e.tag == "backup":
+            posicion -= valor
+        elif e.tag == "forward" or (e.tag == "note" and e.find("chord") is None and e.find("grace") is None):
+            posicion += valor
+        largo = max(largo, posicion)
+    return largo
+
+
+def _en_silencio(hermana: ET.Element, modelo: ET.Element) -> list[ET.Element]:
+    """Compases vacíos para una parte que no aparece en la página, con los tiempos de una que sí está."""
+    pentagramas = _pentagramas(modelo)
+    compases = []
+    for i, original in enumerate(hermana.findall("measure")):
+        compas = ET.Element("measure", {"number": original.get("number", "")})
+        for atributos in original.findall("attributes"):
+            copia = ET.SubElement(compas, "attributes")
+            copia.extend(e for e in atributos if e.tag in ("divisions", "time") or (e.tag == "key" and not e.get("number")))
+            if i == 0:
+                if pentagramas > 1:
+                    ET.SubElement(copia, "staves").text = str(pentagramas)
+                copia.extend(modelo.findall("measure[1]/attributes[1]/clef"))
+        duracion = str(_duracion(original))
+        for n in range(1, pentagramas + 1):
+            if n > 1:
+                ET.SubElement(ET.SubElement(compas, "backup"), "duration").text = duracion
+            nota = ET.SubElement(compas, "note")
+            ET.SubElement(nota, "rest", {"measure": "yes"})
+            ET.SubElement(nota, "duration").text = duracion
+            ET.SubElement(nota, "voice").text = str(n)
+            if pentagramas > 1:
+                ET.SubElement(nota, "staff").text = str(n)
+        compases.append(compas)
+    return compases
+
+
+def _ubicar(partes: list[ET.Element], modelo: list[ET.Element]) -> list[int]:
+    """A qué parte del modelo corresponde cada una. Empieza por abajo, donde va el piano, y compara los pentagramas."""
+    lugares: list[int] = []
+    libre = len(modelo) - 1
+    for faltan, parte in zip(range(len(partes) - 1, -1, -1), reversed(partes)):
+        iguales = (j for j in range(libre, faltan - 1, -1) if _pentagramas(modelo[j]) == _pentagramas(parte))
+        lugar = next(iguales, libre)
+        lugares.insert(0, lugar)
+        libre = lugar - 1
+    return lugares
+
+
 def juntar_paginas(paginas: list[ET.Element]) -> ET.Element:
     """Concatena páginas en una sola partitura, sin repetir clave, armadura ni compás."""
-    base = paginas[0]
-    for i, parte in enumerate(base.findall("part")):
-        for pagina in paginas[1:]:
-            otras = pagina.findall("part")
-            if len(otras) != len(base.findall("part")):
-                raise ValueError("Las páginas no tienen la misma cantidad de partes")
-            nuevos = otras[i].findall("measure")
-            if nuevos and nuevos[0].find("print") is None:
+    if not paginas:
+        raise ValueError("Ninguna página tiene música")
+    base = copy.deepcopy(max(paginas, key=lambda p: len(p.findall("part"))))
+    modelo = copy.deepcopy(base.findall("part"))
+    destino = base.findall("part")
+    for parte in destino:
+        for compas in parte.findall("measure"):
+            parte.remove(compas)
+    for n, pagina in enumerate(paginas):
+        partes = pagina.findall("part")
+        lugares = _ubicar(partes, modelo)
+        for i, parte in enumerate(destino):
+            nuevos = partes[lugares.index(i)].findall("measure") if i in lugares else _en_silencio(partes[0], modelo[i])
+            if n and nuevos and nuevos[0].find("print") is None:
                 nuevos[0].insert(0, ET.Element("print", {"new-system": "yes"}))
             parte.extend(nuevos)
+    for parte in destino:
         vigente: dict[tuple[str, str | None], bytes] = {}
         for numero, compas in enumerate(parte.findall("measure"), 1):
             compas.set("number", str(numero))

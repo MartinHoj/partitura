@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "pnpm install --prod --frozen-lockfile",
+  "outputDirectory": "publico",
+  "functions": {
+    "api/maquina.ts": { "maxDuration": 120, "includeFiles": "conversor.tgz" }
+  }
+}

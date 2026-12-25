@@ -79,14 +79,36 @@ export function anclar(trazo: Punto[], cajas: Caja[]): Tramo[] {
   return tramos
 }
 
-/** Vuelve a ubicar un tramo. Devuelve nada si su compás no está en esta hoja. */
-export function ubicar(tramo: Tramo, cajas: Caja[]): Punto[] | undefined {
-  const c = cajas.find((c) => c.compas === tramo.compas && c.pentagrama === tramo.pentagrama)
-  return c && tramo.puntos.map((p) => ({ x: c.x + p.x * c.ancho, y: c.y + p.y * c.alto }))
+/** Ata un texto o un símbolo al pentagrama más cercano, sin repartirlo entre compases. */
+export function fijar(puntos: Punto[], cajas: Caja[]): Tramo[] {
+  const caja = puntos[0] && masCercana(puntos[0], cajas)
+  return caja ? [{ compas: caja.compas, pentagrama: caja.pentagrama, puntos: puntos.map((p) => relativo(p, caja)) }] : []
 }
 
-/** Lee las cajas de los pentagramas de una hoja dibujada por Verovio. */
-export function leerCajas(hoja: Element): Caja[] {
+/** Vuelve a ubicar un tramo. Devuelve nada si su compás no está en esta hoja. */
+export function ubicar(tramo: Tramo, cajas: Caja[]): { caja: Caja; puntos: Punto[] } | undefined {
+  const caja = cajas.find((c) => c.compas === tramo.compas && c.pentagrama === tramo.pentagrama)
+  return caja && { caja, puntos: tramo.puntos.map((p) => ({ x: caja.x + p.x * caja.ancho, y: caja.y + p.y * caja.alto })) }
+}
+
+/** Distancia de un punto a un trazo ya ubicado, para borrar tocándolo. */
+export function distanciaATrazo(p: Punto, trazo: Punto[]): number {
+  let menor = Infinity
+  trazo.forEach((b, i) => {
+    const a = trazo[i - 1] ?? b
+    const [dx, dy] = [b.x - a.x, b.y - a.y]
+    const largo = dx * dx + dy * dy
+    const t = largo ? Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / largo)) : 0
+    menor = Math.min(menor, Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy))
+  })
+  return menor
+}
+
+/**
+ * Lee las cajas de los pentagramas de una hoja dibujada por Verovio.
+ * `numeros` dice cuál es cada uno en la partitura completa: con partes ocultas, las marcas no cambian de lugar.
+ */
+export function leerCajas(hoja: Element, numeros?: number[]): Caja[] {
   const origen = hoja.getBoundingClientRect()
   return [...hoja.querySelectorAll('g.measure')].flatMap((compas) =>
     [...compas.querySelectorAll('g.staff')].flatMap((pentagrama, i) => {
@@ -96,7 +118,7 @@ export function leerCajas(hoja: Element): Caja[] {
       if (!primera || !ultima || !primera.width) return []
       return [{
         compas: compas.id,
-        pentagrama: i,
+        pentagrama: numeros?.[i] ?? i,
         x: primera.left - origen.left,
         y: primera.top - origen.top,
         ancho: primera.width,

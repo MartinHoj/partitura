@@ -42,6 +42,22 @@ def test_la_nota_ligada_no_lleva_silaba():
     assert letra(p) == ["Que", None, "ten"]
 
 
+def test_une_las_silabas_de_una_palabra_tambien_entre_sistemas():
+    def compas(n, salto, *notas):
+        return f'<measure number="{n}">{salto}<attributes><divisions>1</divisions></attributes>{"".join(notas)}</measure>'
+
+    abajo = nota("E", 100).replace("500", "1500"), nota("F", 200).replace("500", "1500")
+    p = leer('<score-partwise><part-list/><part id="P1">' + compas(1, "", nota("C", 100), nota("D", 200), nota("E", 300))
+             + compas(2, '<print new-system="yes"/>', *abajo) + "</part></score-partwise>")
+
+    def con_guion(*pares, y):
+        return [Texto(s.rstrip("-"), x - 10, x + 10, y, "Letra", s.endswith("-")) for s, x in pares]
+
+    unir(p, TextosDePagina([con_guion(("la", 100), ("E-", 200), ("ly-", 300), y=620), con_guion(("sium,", 100), ("ya", 200), y=1620)], []))
+    assert letra(p) == ["la", "E", "ly", "sium,", "ya"]
+    assert [n.findtext("lyric/syllabic") for n in p.iter("note")] == ["single", "begin", "middle", "end", "single"]
+
+
 def test_no_descarta_silabas_aunque_la_posicion_venga_corrida():
     assert alinear([100, 200, 300], [150, 310, 480]) == [0, 1, 2]
 
@@ -63,6 +79,24 @@ def test_el_acorde_entra_antes_de_su_nota():
     p = pagina(nota("C", 100), nota("D", 300))
     unir(p, TextosDePagina([], [Texto("Am", 290, 330, 400)]))
     assert [e.tag for e in p.iter("measure").__next__() if e.tag in ("note", "harmony")] == ["note", "harmony", "note"]
+
+
+def con_partes(*partes):
+    """Cada parte es (nota, pentagramas)."""
+    return leer("<score-partwise><part-list/>" + "".join(
+        f'<part id="P{i}"><measure number="1"><attributes><divisions>1</divisions><staves>{p}</staves></attributes>'
+        f"{nota(n, 1, duracion=4)}</measure></part>" for i, (n, p) in enumerate(partes)) + "</score-partwise>")
+
+
+def pasos(raiz):
+    return [["-" if n.find("rest") is not None else n.findtext("pitch/step") for n in p.iter("note")] for p in raiz.iter("part")]
+
+
+def test_juntar_completa_con_silencios_la_voz_que_falta():
+    r = juntar_paginas([con_partes(("A", 2)), con_partes(("C", 1), ("B", 2)), con_partes(("D", 1))])
+    assert pasos(r) == [["-", "C", "D"], ["A", "B", "-", "-"]]
+    assert {n.findtext("duration") for n in r.iter("note")} == {"4"}
+    assert [len(p.findall("measure")) for p in r.iter("part")] == [3, 3]
 
 
 def test_juntar_numera_y_no_repite_la_clave():
