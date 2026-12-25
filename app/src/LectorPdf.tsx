@@ -3,6 +3,7 @@ import type { Caja } from './anclas'
 import { Hoja } from './Hoja'
 import { abrirPdf, type Pdf } from './pdf'
 import { useMedidas } from './useMedidas'
+import { usePedal } from './usePedal'
 import { ladoTocado, type PropsVista } from './vista'
 
 interface Props extends PropsVista {
@@ -110,6 +111,8 @@ export function LectorPdf({ contenido, lectura, alLeer, alFallar, alCronometrar,
     const siguiente = Math.min(pdf.paginas, Math.max(1, lamina.pagina + paso))
     if (siguiente !== pagina) alLeer({ paginaPdf: siguiente })
   }
+
+  usePedal(pasar)
 
   return (
     <div className="marco">

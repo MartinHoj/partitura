@@ -166,6 +166,16 @@ def _hay_guion(tinta: np.ndarray, ultima: _Caracter, fin: float) -> bool:
     return any(0.1 * alto <= b - a <= alto for a, b in zip(cambios[::2], cambios[1::2]))
 
 
+def es_escaneo(pagina: pdfium.PdfPage) -> bool:
+    """La página es una imagen. Si además trae texto, lo puso el escáner, y suele estar mal."""
+    ancho, alto = pagina.get_size()
+    for objeto in pagina.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE]):
+        izq, abajo, der, arriba = objeto.get_bounds()
+        if (der - izq) * (arriba - abajo) > 0.5 * ancho * alto:
+            return True
+    return False
+
+
 def leer_textos(pagina: pdfium.PdfPage) -> TextosDePagina:
     tinta = np.array(pagina.render(scale=_ESCALA_TINTA).to_pil().convert("L")) < 140
     todos = _caracteres(pagina, tinta)

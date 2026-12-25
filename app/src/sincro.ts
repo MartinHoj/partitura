@@ -212,18 +212,18 @@ async function recibirObra(registro: Registro, llave: string): Promise<void> {
 
 /** Por dónde iba y el tamaño quedan en cada dispositivo. */
 export function deObra(o: Obra): Registro {
-  const { titulo, autor, archivos, creada, salteadas, conMusica, revisados, lectura: { semitonos, partes } } = o
-  const contenido = o.borrada ? {} : { titulo, autor, archivos, creada, salteadas, conMusica, revisados, semitonos, partes }
+  const { titulo, autor, archivos, creada, salteadas, conMusica, revisados, lectura: { semitonos, partes, ocultos } } = o
+  const contenido = o.borrada ? {} : { titulo, autor, archivos, creada, salteadas, conMusica, revisados, semitonos, partes, ocultos }
   return { tipo: 'obra', id: o.id, obra: o.id, cambiada: o.cambiada, borrada: !!o.borrada, datos: contenido }
 }
 
 export function aObra({ id, cambiada, borrada, datos: d }: Registro): Obra {
-  const { titulo = '', autor = '', archivos = {}, creada = cambiada, salteadas, conMusica, revisados, semitonos = 0, partes } =
-    d as Partial<Obra> & { semitonos?: number; partes?: Obra['lectura']['partes'] }
+  const { titulo = '', autor = '', archivos = {}, creada = cambiada, salteadas, conMusica, revisados, semitonos = 0, partes, ocultos } =
+    d as Partial<Obra> & Partial<Pick<Obra['lectura'], 'semitonos' | 'partes' | 'ocultos'>>
   const version: Version = archivos.digital && !archivos.pdf ? 'digital' : 'pdf'
   return {
     id, titulo, autor, archivos: { ...archivos }, creada, abierta: cambiada, cambiada, borrada: borrada || undefined, salteadas, conMusica, revisados,
-    lectura: { version, paginaPdf: 1, zoomPdf: 1, compas: '', tamano: 45, semitonos, partes },
+    lectura: { version, paginaPdf: 1, zoomPdf: 1, compas: '', tamano: 45, semitonos, partes, ocultos },
   }
 }
 

@@ -12,11 +12,11 @@
 
 ## Tanda 2
 
-- Audio con volumen por parte.
-- Ocultar compases.
-- Pedal Bluetooth.
-- Compartir con el coro.
-- Letra en escaneos y fotos.
+1. **Audio** (hecho): escuchar la partitura digital desde cualquier compás, con velocidad y volumen por parte.
+2. **Ocultar compases** (hecho): en la partitura digital, con una marca donde faltan.
+3. **Pedal Bluetooth** (hecho): pasa la página en las dos versiones. Falta probarlo con un pedal real.
+4. **Letra en escaneos y fotos** (hecho): también se pueden agregar fotos de las hojas como una obra.
+5. **Compartir con el coro**: por definir.
 
 ## Fuera de alcance
 

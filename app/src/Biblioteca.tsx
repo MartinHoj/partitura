@@ -5,6 +5,7 @@ import { Copias } from './Copias'
 import * as datos from './datos'
 import { versionesDe, type Obra } from './datos'
 import { explicar } from './errores'
+import { agrupar, esFoto, fotosAPdf, tituloDeFotos } from './fotos'
 import { interpretar, type Importado } from './importar'
 import { NOMBRE_VERSION } from './Lector'
 import { abrir } from './motor'
@@ -13,9 +14,15 @@ import { sincronizar, useSincro } from './sincro'
 
 const EJEMPLO = 'ejemplos/himno-a-la-alegria.musicxml'
 
-/** Lee un archivo y comprueba que se pueda mostrar antes de guardarlo. */
-async function importar(archivo: File): Promise<Importado> {
-  const leido = interpretar(archivo.name, new Uint8Array(await archivo.arrayBuffer()))
+async function leer(archivos: File[]): Promise<Importado> {
+  const [archivo] = archivos as [File]
+  if (await esFoto(archivo)) return { titulo: tituloDeFotos(archivo.name), autor: '', version: 'pdf', contenido: await fotosAPdf(archivos) }
+  return interpretar(archivo.name, new Uint8Array(await archivo.arrayBuffer()))
+}
+
+/** Lee un archivo, o varias fotos de una misma obra, y comprueba que se pueda mostrar antes de guardarlo. */
+async function importar(archivos: File[]): Promise<Importado> {
+  const leido = await leer(archivos)
   if (typeof leido.contenido === 'string') await abrir(leido.contenido, { ancho: 800, alto: 1200, tamano: 45, semitonos: 0 }, '')
   else (await abrirPdf(leido.contenido)).cerrar()
   return leido
@@ -44,16 +51,17 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
     void navigator.storage?.persist?.()
     const nuevas: Obra[] = []
     const errores: string[] = []
-    for (const archivo of archivos) {
+    const grupos = await agrupar(archivos)
+    for (const grupo of grupos) {
       try {
-        nuevas.push(await datos.crearObra(await importar(archivo)))
+        nuevas.push(await datos.crearObra(await importar(grupo)))
       } catch (e) {
-        errores.push(`${archivo.name}: ${explicar(e)}`)
+        errores.push(`${grupo[0]!.name}: ${explicar(e)}`)
       }
     }
     setOcupada(false)
     setFallas(errores)
-    if (archivos.length === 1 && nuevas[0]) alAbrir(nuevas[0].id)
+    if (grupos.length === 1 && nuevas[0]) alAbrir(nuevas[0].id)
     else await recargar().then(sincronizar)
   }
 
@@ -88,7 +96,8 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
         {obras?.length === 0 && (
           <div className="vacia">
             <p>Todavía no hay obras.</p>
-            <p>Tocá <b>Agregar</b> para elegir un PDF o una partitura MusicXML (.musicxml o .mxl).</p>
+            <p>Tocá <b>Agregar</b> para elegir un PDF, fotos de las hojas o una partitura MusicXML (.musicxml o .mxl).</p>
+            <p>Si elegís varias fotos juntas, quedan como páginas de una misma obra.</p>
             <button disabled={ocupada} onClick={() => void agregarEjemplo()}>Probar con un ejemplo</button>
           </div>
         )}
@@ -157,8 +166,8 @@ function Edicion({ obra, alCerrar }: { obra: Obra; alCerrar: () => void }) {
     void intentar(guardarDatos)
   }
 
-  const completar = (archivo?: File) => archivo && intentar(async () => {
-    const leido = await importar(archivo)
+  const completar = (archivos: File[]) => archivos.length && intentar(async () => {
+    const leido = await importar(archivos)
     if (leido.version !== falta) throw new Error(falta === 'pdf' ? 'Ese archivo no es un PDF.' : 'Ese archivo no es una partitura MusicXML.')
     await guardarDatos()
     await datos.agregarVersion(obra.id, leido.version, leido.contenido)
@@ -173,7 +182,7 @@ function Edicion({ obra, alCerrar }: { obra: Obra; alCerrar: () => void }) {
           {falta && (
             <label className="boton">
               {falta === 'pdf' ? 'Agregar el PDF original' : 'Agregar la partitura digital'}
-              <input type="file" disabled={ocupada} onChange={(e) => { void completar(e.target.files?.[0]); e.target.value = '' }} />
+              <input type="file" multiple={falta === 'pdf'} disabled={ocupada} onChange={(e) => { void completar([...(e.target.files ?? [])]); e.target.value = '' }} />
             </label>
           )}
           {!!obra.salteadas?.length && <p>En la partitura digital falta {nombrarPaginas(obra.salteadas)}: no se pudo leer. Está en el PDF.</p>}

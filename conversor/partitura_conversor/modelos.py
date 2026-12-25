@@ -1,4 +1,4 @@
-"""Baja los modelos de homr y comprueba que sean los esperados: python -m partitura_conversor.modelos
+"""Baja los modelos de homr y de PaddleOCR, y comprueba que sean los esperados: python -m partitura_conversor.modelos
 
 Solo usa la biblioteca estándar, porque corre al empaquetar la función, antes de instalar nada.
 """
@@ -26,23 +26,33 @@ MODELOS = {
     "staff_pieces_h1-165e413e0edb2d8d2486e2bface8f345e6641ec9": "fab3364f98cb161ca7bbbd4ad71f0770b038b92a319a9fdd4604c3c745e34eb3",
 }
 
+# El lector de PaddleOCR para alfabeto latino, pasado a ONNX por RapidOCR 3.10.0, con la huella que publica.
+LECTOR = "latin_PP-OCRv5_rec_mobile"
+ORIGEN_LECTOR = f"https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/{LECTOR}.onnx"
+HUELLA_LECTOR = "b20bd37c168a570f583afbc8cd7925603890efbcdc000a59e22c269d160b5f5a"
+
+
+def _traer(url: str, huella: str) -> bytes:
+    guardado = CACHE / url.rsplit("/", 1)[1]
+    if guardado.exists():
+        datos = guardado.read_bytes()
+    else:
+        print(f"Bajando {guardado.stem}")
+        with urllib.request.urlopen(url, timeout=60) as respuesta:
+            datos = respuesta.read()
+    if hashlib.sha256(datos).hexdigest() != huella:
+        raise SystemExit(f"{guardado.name} no coincide con la huella esperada")
+    guardado.write_bytes(datos)
+    return datos
+
 
 def bajar(destino: Path = CARPETA) -> None:
     destino.mkdir(parents=True, exist_ok=True)
     CACHE.mkdir(parents=True, exist_ok=True)
     for nombre, huella in MODELOS.items():
-        guardado = CACHE / f"{nombre}.zip"
-        if guardado.exists():
-            datos = guardado.read_bytes()
-        else:
-            print(f"Bajando {nombre}")
-            with urllib.request.urlopen(f"{ORIGEN}{nombre}.zip", timeout=60) as respuesta:
-                datos = respuesta.read()
-        if hashlib.sha256(datos).hexdigest() != huella:
-            raise SystemExit(f"{nombre} no coincide con la huella esperada")
-        guardado.write_bytes(datos)
-        with zipfile.ZipFile(io.BytesIO(datos)) as z:
+        with zipfile.ZipFile(io.BytesIO(_traer(f"{ORIGEN}{nombre}.zip", huella))) as z:
             (destino / f"{nombre}.onnx").write_bytes(z.read(f"{nombre}.onnx"))
+    (destino / f"{LECTOR}.onnx").write_bytes(_traer(ORIGEN_LECTOR, HUELLA_LECTOR))
 
 
 if __name__ == "__main__":

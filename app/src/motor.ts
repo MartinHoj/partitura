@@ -1,4 +1,4 @@
-import type { Ajustes } from './partes'
+import type { Ajustes, Ocultos } from './partes'
 
 export interface Vista {
   ancho: number
@@ -7,6 +7,7 @@ export interface Vista {
   tamano: number
   semitonos: number
   partes?: Ajustes
+  ocultos?: Ocultos
   /** Solo estos compases, contados desde 1, en una sola página tan alta como haga falta. */
   tramo?: { desde: number; hasta: number }
 }
@@ -14,6 +15,7 @@ export interface Vista {
 export type Pedido =
   | { id: number; tipo: 'abrir'; musicxml: string; vista: Vista; compas: string }
   | { id: number; tipo: 'pagina'; pagina: number }
+  | { id: number; tipo: 'buscar'; compas: string }
 
 export type Respuesta =
   | { id: number; ok: true; ms: number; paginas?: number; pagina?: number; svg?: string }
@@ -55,3 +57,6 @@ export async function dibujar(pagina: number) {
   const r = await pedir({ tipo: 'pagina', pagina })
   return { svg: r.svg!, ms: r.ms }
 }
+
+/** En qué página está un compás de la partitura abierta. Cero si no está. */
+export const buscarPagina = async (compas: string) => (await pedir({ tipo: 'buscar', compas })).pagina!

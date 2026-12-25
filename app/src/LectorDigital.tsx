@@ -1,30 +1,36 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { leerCajas, type Caja } from './anclas'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { leerCajas, masCercana, type Caja } from './anclas'
 import { Hoja } from './Hoja'
-import { abrir, dibujar } from './motor'
+import { abrir, buscarPagina, dibujar } from './motor'
 import { leerPartes, pentagramasVisibles } from './partes'
 import { ladoTocado, type PropsVista } from './vista'
 import { useMedidas } from './useMedidas'
+import { usePedal } from './usePedal'
 
 interface Props extends PropsVista {
   musicxml: string
   dudosos: string[]
+  /** El compás que se escucha o que se está eligiendo. La página lo sigue. */
+  senalado?: string
+  /** Tocar la música elige un compás. Los costados siguen pasando de página, salvo que se esté eligiendo. */
+  alTocarCompas?: (compas: string) => void
+  eligiendo?: boolean
 }
 
-export function LectorDigital({ musicxml, dudosos, lectura, alLeer, alFallar, alCronometrar, ...anotar }: Props) {
+export function LectorDigital({ musicxml, dudosos, senalado, alTocarCompas, eligiendo, lectura, alLeer, alFallar, alCronometrar, ...anotar }: Props) {
   const [zona, medidas] = useMedidas<HTMLElement>()
   const musica = useRef<HTMLDivElement>(null)
   const [posicion, setPosicion] = useState<{ pagina: number; paginas: number; carga: number }>()
   const [svg, setSvg] = useState('')
   const [cajas, setCajas] = useState<Caja[]>([])
-  const { tamano, semitonos, partes } = lectura
+  const { tamano, semitonos, partes, ocultos } = lectura
   const todas = useMemo(() => leerPartes(musicxml), [musicxml])
   const compas = useRef(lectura.compas)
 
   useEffect(() => {
     if (!medidas) return
     let vigente = true
-    abrir(musicxml, { ...medidas, tamano, semitonos, partes }, compas.current).then(
+    abrir(musicxml, { ...medidas, tamano, semitonos, partes, ocultos }, compas.current).then(
       ({ pagina, paginas, ms }) => {
         if (!vigente) return
         setPosicion((p) => ({ pagina, paginas, carga: (p?.carga ?? 0) + 1 }))
@@ -34,7 +40,7 @@ export function LectorDigital({ musicxml, dudosos, lectura, alLeer, alFallar, al
     )
     return () => { vigente = false }
     // alFallar y alCronometrar no cambian lo que se dibuja.
-  }, [musicxml, medidas, tamano, semitonos, partes])
+  }, [musicxml, medidas, tamano, semitonos, partes, ocultos])
 
   useEffect(() => {
     if (!posicion) return
@@ -64,6 +70,14 @@ export function LectorDigital({ musicxml, dudosos, lectura, alLeer, alFallar, al
     }
   }, [svg])
 
+  useEffect(() => {
+    if (!senalado || eligiendo || cajas.some((c) => c.compas === senalado)) return
+    let vigente = true
+    buscarPagina(senalado).then((pagina) => vigente && pagina && setPosicion((p) => p && { ...p, pagina }), () => undefined)
+    return () => { vigente = false }
+    // Dar vuelta la página a mano no la trae de vuelta: recién la mueve el compás siguiente.
+  }, [senalado])
+
   function pasar(paso: number) {
     setPosicion((p) => {
       const pagina = p && Math.min(p.paginas, Math.max(1, p.pagina + paso))
@@ -71,13 +85,31 @@ export function LectorDigital({ musicxml, dudosos, lectura, alLeer, alFallar, al
     })
   }
 
+  usePedal(pasar)
+
+  function tocar(e: MouseEvent<HTMLElement>) {
+    if (anotar.herramienta !== 'leer' || (e.target as Element).closest('button')) return
+    const lado = eligiendo ? 0 : ladoTocado(e)
+    if (lado || !alTocarCompas) return pasar(lado)
+    const r = musica.current!.getBoundingClientRect()
+    const caja = masCercana({ x: e.clientX - r.left, y: e.clientY - r.top }, cajas)
+    if (caja) alTocarCompas(caja.compas)
+  }
+
   return (
-    <main ref={zona} onClick={(e) => anotar.herramienta === 'leer' && pasar(ladoTocado(e))}>
+    <main ref={zona} onClick={tocar}>
       {!svg && <p>Abriendo…</p>}
-      <Hoja {...anotar} cajas={cajas} dudosos={dudosos}>
+      <Hoja {...anotar} cajas={cajas} dudosos={dudosos} senalado={senalado}>
         <div ref={musica} className="musica" />
       </Hoja>
-      {posicion && <span className="numero">{posicion.pagina} / {posicion.paginas}</span>}
+      {posicion && !eligiendo && <span className="numero">{posicion.pagina} / {posicion.paginas}</span>}
+      {posicion && eligiendo && (
+        <div className="grupo paginas">
+          <button aria-label="Página anterior" disabled={posicion.pagina <= 1} onClick={() => pasar(-1)}>‹</button>
+          <output>{posicion.pagina} / {posicion.paginas}</output>
+          <button aria-label="Página siguiente" disabled={posicion.pagina >= posicion.paginas} onClick={() => pasar(1)}>›</button>
+        </div>
+      )}
     </main>
   )
 }

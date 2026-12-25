@@ -27,6 +27,10 @@ export interface Lectura {
   semitonos: number
   /** Partes movidas aparte u ocultas, por su identificador. */
   partes?: Record<string, AjusteDeParte>
+  /** Compases que no se quieren ver, contados desde 1: del primero al último de cada tramo, en orden. */
+  ocultos?: [number, number][]
+  /** Cómo se escucha en este dispositivo. */
+  sonido?: { pulso?: number; volumen?: Record<string, number> }
 }
 
 export interface Obra extends Registro {
@@ -216,8 +220,8 @@ export const editarObra = (id: string, datos: Partial<Pick<Obra, 'titulo' | 'aut
 /** Por dónde iba queda en este dispositivo. El tono y las partes son de la obra y se sincronizan. */
 export const guardarLectura = (id: string, lectura: Lectura) =>
   cambiar(id, (o) => {
-    const mismoTono = o.lectura.semitonos === lectura.semitonos && JSON.stringify(o.lectura.partes) === JSON.stringify(lectura.partes)
-    return { ...o, lectura, abierta: Date.now(), ...(mismoTono ? {} : cambiada()) }
+    const compartido = ({ semitonos, partes, ocultos }: Lectura) => JSON.stringify([semitonos, partes, ocultos])
+    return { ...o, lectura, abierta: Date.now(), ...(compartido(o.lectura) === compartido(lectura) ? {} : cambiada()) }
   })
 
 export async function eliminarObra(id: string): Promise<void> {
@@ -291,8 +295,8 @@ export function juntarObras(mia: Obra, otra: Obra): Obra {
     salteadas: digital.salteadas,
     conMusica: digital.conMusica,
     abierta: mia.abierta,
-    // Por dónde iba es de este dispositivo; el tono y las partes, de la obra.
-    lectura: { ...mia.lectura, semitonos: gana.lectura.semitonos, partes: gana.lectura.partes },
+    // Por dónde iba es de este dispositivo; el tono y lo que se ve, de la obra.
+    lectura: { ...mia.lectura, semitonos: gana.lectura.semitonos, partes: gana.lectura.partes, ocultos: gana.lectura.ocultos },
     ...(suma ? { cambiada: gana.cambiada + (gana === mia ? 0 : 1), pendiente: true } : {}),
   }
 }

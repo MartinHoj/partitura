@@ -26,7 +26,7 @@ function distancia(p: Punto, c: Caja): number {
   return Math.hypot(dx, dy)
 }
 
-function masCercana(p: Punto, cajas: Caja[]): Caja | undefined {
+export function masCercana(p: Punto, cajas: Caja[]): Caja | undefined {
   let mejor: Caja | undefined
   let menor = Infinity
   for (const c of cajas) {

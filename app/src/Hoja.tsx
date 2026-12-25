@@ -34,6 +34,8 @@ interface Props extends Anotar {
   cajas: Caja[]
   /** Compases que conviene revisar. */
   dudosos?: string[]
+  /** El compás que se escucha o que se está eligiendo. */
+  senalado?: string
   style?: CSSProperties
   /** La música, en papel transparente: se dibuja encima de las marcas. */
   children: ReactNode
@@ -59,7 +61,7 @@ function altoRelativo(h: Herramienta, caja: Caja): number {
   return h === 'texto' ? (esHoja ? 20 / caja.alto : 0.65) : esHoja ? 34 / caja.alto : 1.1
 }
 
-export function Hoja({ cajas, dudosos, style, children, herramienta, simbolo, marcas, alTrazar, alMover, alEscribir, alBorrar, alMedir }: Props) {
+export function Hoja({ cajas, dudosos, senalado, style, children, herramienta, simbolo, marcas, alTrazar, alMover, alEscribir, alBorrar, alMedir }: Props) {
   const hoja = useRef<HTMLDivElement>(null)
   const lienzo = useRef<HTMLCanvasElement>(null)
   const enCurso = useRef<EnCurso | null>(null)
@@ -218,6 +220,7 @@ export function Hoja({ cajas, dudosos, style, children, herramienta, simbolo, ma
         {dudosos && cajas.filter((c) => dudosos.includes(c.compas)).map((c) => (
           <rect key={`${c.compas} ${c.pentagrama}`} className="dudoso" x={c.x} y={c.y - c.alto * 0.25} width={c.ancho} height={c.alto * 1.5} />
         ))}
+        <Senal cajas={cajas.filter((c) => c.compas === senalado)} />
         {marcas.map((m) => <Dibujo key={m.id} id={m.id} marca={enMano?.id === m.id ? enMano : m} cajas={cajas} />)}
         {enMano && !enMano.id && <Dibujo marca={enMano} cajas={cajas} />}
       </svg>
@@ -226,6 +229,14 @@ export function Hoja({ cajas, dudosos, style, children, herramienta, simbolo, ma
       {children}
     </div>
   )
+}
+
+/** Marca un compás entero, de su primer pentagrama al último. */
+function Senal({ cajas }: { cajas: Caja[] }) {
+  const [primera, ultima] = [cajas[0], cajas.at(-1)]
+  if (!primera || !ultima) return null
+  const aire = primera.alto * 0.5
+  return <rect className="senalado" x={primera.x} y={primera.y - aire} width={primera.ancho} height={ultima.y + ultima.alto - primera.y + 2 * aire} rx="6" />
 }
 
 function Dibujo({ id, marca, cajas }: { id?: string; marca: Trazo; cajas: Caja[] }) {

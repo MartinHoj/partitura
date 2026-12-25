@@ -39,17 +39,80 @@ export function pentagramasVisibles(partes: Parte[], ajustes: Ajustes = {}): num
   return partes.flatMap((p) => Array.from({ length: p.pentagramas }, () => n++).filter(() => seVen.has(p)))
 }
 
-/** Arma la partitura como se quiere ver: con las partes elegidas y cada una en su altura. No toca lo guardado. */
-export function verComo(musicxml: string, semitonos: number, ajustes: Ajustes = {}): string {
+/** Tramos de compases que no se ven, contados desde 1. */
+export type Ocultos = [number, number][]
+
+export const estaOculto = (compas: number, ocultos: Ocultos = []) => ocultos.some(([a, b]) => compas >= a && compas <= b)
+
+/** Suma un tramo y lo junta con los que toca. */
+export function ocultar(ocultos: Ocultos = [], desde: number, hasta: number): Ocultos {
+  const juntos: Ocultos = []
+  for (const [a, b] of [...ocultos, [Math.min(desde, hasta), Math.max(desde, hasta)] as [number, number]].sort((x, y) => x[0] - y[0])) {
+    const ultimo = juntos.at(-1)
+    if (ultimo && a <= ultimo[1] + 1) ultimo[1] = Math.max(ultimo[1], b)
+    else juntos.push([a, b])
+  }
+  return juntos
+}
+
+/** El mismo compás o, si está oculto, el que quedó a la vista antes. */
+export function compasALaVista(compas: string, ocultos: Ocultos = []): string {
+  const n = Number(compas.slice(1))
+  const tramo = ocultos.find(([a, b]) => n >= a && n <= b)
+  return tramo ? `c${tramo[0] > 1 ? tramo[0] - 1 : tramo[1] + 1}` : compas
+}
+
+const COMPAS = /<measure\s[^>]*?id="c(\d+)"[^>]*(?:\/>|>([\s\S]*?)<\/measure>)/g
+const ATRIBUTOS = /<attributes>([\s\S]*?)<\/attributes>/g
+const ATRIBUTO = /<(divisions|key|time|staves|part-symbol|instruments|clef|staff-details|transpose|measure-style)(\s[^>]*)?(?:\/>|>[\s\S]*?<\/\1>)/g
+/** El orden que pide MusicXML. */
+const ORDEN = ['divisions', 'key', 'time', 'staves', 'part-symbol', 'instruments', 'clef', 'staff-details', 'transpose', 'measure-style']
+
+function juntarAtributos(musica: string, en: Map<string, string>) {
+  for (const [, atributos] of musica.matchAll(ATRIBUTOS)) {
+    for (const [todo, nombre, mas = ''] of atributos!.matchAll(ATRIBUTO)) en.set(`${ORDEN.indexOf(nombre!)}${mas}`, todo)
+  }
+}
+
+/** Saca los compases ocultos y deja dicho dónde. Lo que cambiaba en ellos, como la clave o la armadura, pasa al que sigue. */
+function saltear(musica: string, ocultos: Ocultos, avisar: boolean): string {
+  const heredados = new Map<string, string>()
+  let salteados: [number, number] | undefined
+  return musica.replace(COMPAS, (todo, numero: string, contenido = '') => {
+    const n = Number(numero)
+    if (estaOculto(n, ocultos)) {
+      juntarAtributos(contenido, heredados)
+      salteados = [salteados?.[0] ?? n, n]
+      return ''
+    }
+    if (!salteados) return todo
+    const [a, b] = salteados
+    salteados = undefined
+    const propios = /^(?:\s|<print[\s\S]*?(?:\/>|<\/print>)|<!--[\s\S]*?-->)*<attributes>[\s\S]*?<\/attributes>/.exec(contenido)?.[0]
+    if (propios) juntarAtributos(propios, heredados)
+    const atributos = [...heredados].sort(([x], [y]) => parseInt(x) - parseInt(y)).map(([, xml]) => xml).join('')
+    heredados.clear()
+    const aviso = avisar ? `<direction placement="above"><direction-type><words enclosure="rectangle">${a === b ? `sin el ${a}` : `sin ${a}–${b}`}</words></direction-type></direction>` : ''
+    const apertura = todo.slice(0, todo.indexOf('>') + 1).replace(/\/>$/, '>')
+    return `${apertura}${atributos && `<attributes>${atributos}</attributes>`}${aviso}${propios ? contenido.replace(propios, '') : contenido}</measure>`
+  })
+}
+
+/** Arma la partitura como se quiere ver: con las partes y los compases elegidos, y cada parte en su altura. No toca lo guardado. */
+export function verComo(musicxml: string, semitonos: number, ajustes: Ajustes = {}, ocultos: Ocultos = []): string {
   const partes = leerPartes(musicxml)
   const seVen = new Set(visibles(partes, ajustes).map((p) => p.id))
   const claves = new Map<string, number>()
+  let primera = true
   return musicxml
     .replace(LISTADA, (todo, _c, id: string) => (seVen.has(id) || !partes.length ? todo : ''))
     .replace(PARTE, (todo, apertura: string, _c, id: string, musica: string) => {
       if (partes.length && !seVen.has(id)) return ''
       const propios = semitonos + (ajustes[id]?.semitonos ?? 0)
-      return propios || semitonos ? `${apertura}${transponer(musica, propios, semitonos, claves, id)}</part>` : todo
+      const movida = propios || semitonos ? transponer(musica, propios, semitonos, claves, id) : musica
+      const nueva = ocultos.length ? saltear(movida, ocultos, primera) : movida
+      primera = false
+      return nueva === musica ? todo : `${apertura}${nueva}</part>`
     })
 }
 

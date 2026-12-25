@@ -11,10 +11,13 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import ModuleType
 
+import numpy as np
 import pypdfium2 as pdfium
+from PIL import Image
 
 from .modelos import CARPETA
-from .texto_pdf import DPI, leer_textos
+from .texto_imagen import enderezar, leer_imagen
+from .texto_pdf import DPI, es_escaneo, leer_textos
 from .unir import Resumen, juntar_paginas, leer, unir
 
 
@@ -82,9 +85,14 @@ def leer_notas(imagen: Path) -> ET.Element:
 def convertir_pagina(pdf: pdfium.PdfDocument, numero: int, carpeta: Path) -> tuple[ET.Element, Resumen]:
     pagina = pdf[numero]
     imagen = carpeta / f"{numero}.png"
-    pagina.render(scale=DPI / 72).to_pil().convert("RGB").save(imagen)
+    dibujo = np.array(pagina.render(scale=DPI / 72).to_pil().convert("RGB"))
+    textos = None if es_escaneo(pagina) else leer_textos(pagina)
+    if textos is None or not textos.renglones:
+        dibujo = enderezar(dibujo)
+        textos = leer_imagen(dibujo)
+    Image.fromarray(dibujo).save(imagen)
     partitura = leer_notas(imagen)
-    return partitura, unir(partitura, leer_textos(pagina))
+    return partitura, unir(partitura, textos)
 
 
 def main() -> None:

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AvisoDeConversion, PedidoDeConversion } from './AvisosDeConversion'
 import { useConversion } from './conversion'
 import { compasesDudosos } from './corregir'
 import { Corrector } from './Corrector'
 import * as datos from './datos'
 import { versionesDe, type Contenido, type Lectura, type Marca, type Obra, type Version } from './datos'
+import { Escucha, type Mando } from './Escucha'
 import { EscrituraDeTexto } from './EscrituraDeTexto'
 import type { Herramienta, Trazo } from './Hoja'
 import { identificar } from './importar'
@@ -12,6 +13,7 @@ import { hayIngreso } from './ingreso'
 import { LectorDigital } from './LectorDigital'
 import { LectorPdf } from './LectorPdf'
 import { PanelDePartes } from './PanelDePartes'
+import { ocultar } from './partes'
 import { SIMBOLOS, type Simbolo } from './simbolos'
 import type { Tiempos } from './vista'
 
@@ -105,6 +107,11 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
   const [escribiendo, setEscribiendo] = useState<Trazo | Marca>()
   const [verPartes, setVerPartes] = useState(false)
   const [corrigiendo, setCorrigiendo] = useState(false)
+  const [escuchando, setEscuchando] = useState(false)
+  const [sonando, setSonando] = useState<string>()
+  const mando = useRef<Mando>(null)
+  /** Al ocultar compases se toca el primero y después el último. */
+  const [ocultando, setOcultando] = useState<{ primero?: string }>()
   const [hechos, setHechos] = useState<Paso[]>([])
   const [error, setError] = useState<string>()
   const [tiempos, setTiempos] = useState<Tiempos>({})
@@ -185,6 +192,16 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
     datos.editarObra(obra.id, { revisados }).catch(() => setError('No se pudo guardar la revisión.'))
   }
 
+  function elegirOculto(compas: string) {
+    if (!ocultando?.primero) return setOcultando({ primero: compas })
+    const [a, b] = [ocultando.primero, compas].map((c) => Number(c.slice(1))) as [number, number]
+    const ocultos = ocultar(lectura.ocultos, a, b)
+    setOcultando(undefined)
+    if (ocultos.length === 1 && ocultos[0]![0] === 1 && ocultos[0]![1] >= contarCompases(digital!)) return setError('Tiene que quedar algún compás a la vista.')
+    setError(undefined)
+    alLeer({ ocultos })
+  }
+
   const vista = {
     lectura,
     herramienta,
@@ -217,9 +234,17 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
             </div>
           )}
           {hayIngreso && !conversion && !versiones.includes('digital') && <button onClick={() => setPidiendo(true)}>Convertir</button>}
+          {digital && !corrigiendo && !ocultando && !escuchando && herramienta === 'leer' && <button onClick={() => setEscuchando(true)}>Escuchar</button>}
           <button aria-pressed={verTiempos} onClick={() => setVerTiempos((v) => !v)}>Tiempos</button>
         </div>
-        {corrigiendo ? null : herramienta === 'leer' ? (
+        {corrigiendo ? null : ocultando ? (
+          <div className="fila">
+            <button data-atras onClick={() => setOcultando(undefined)}>Cancelar</button>
+            <p role="status">{ocultando.primero ? `Desde el compás ${ocultando.primero.slice(1)}. Ahora tocá el último.` : 'Tocá el primer compás que querés ocultar.'}</p>
+          </div>
+        ) : escuchando && digital ? (
+          <Escucha musicxml={digital} lectura={lectura} mando={mando} alLeer={alLeer} alPasar={setSonando} alCerrar={() => setEscuchando(false)} />
+        ) : herramienta === 'leer' ? (
           <div className="fila">
             <button onClick={() => elegir(ultima)}>Anotar</button>
             <div className="grupo" role="group" aria-label="Tamaño">
@@ -250,7 +275,9 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
           </div>
         )}
         {eligiendo && <Simbolos elegido={simbolo} alElegir={(s) => { setSimbolo(s); setEligiendo(false) }} />}
-        {!corrigiendo && herramienta === 'leer' && verPartes && digital && <PanelDePartes musicxml={digital} lectura={lectura} alLeer={alLeer} />}
+        {!corrigiendo && !ocultando && !escuchando && herramienta === 'leer' && verPartes && digital && (
+          <PanelDePartes musicxml={digital} lectura={lectura} alLeer={alLeer} alOcultarCompases={() => { setVerPartes(false); setOcultando({}) }} />
+        )}
       </header>
       <AvisoDeConversion obra={obra} alVer={() => alLeer({ version: 'digital' })} alReintentar={() => setPidiendo(true)} />
       {escribiendo && <EscrituraDeTexto inicial={escribiendo.contenido ?? ''} alCerrar={escribir} />}
@@ -267,7 +294,16 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
         />
       )}
       {!corrigiendo && contenido?.version === version && (typeof contenido.datos === 'string'
-        ? <LectorDigital {...vista} musicxml={contenido.datos} dudosos={dudosos} />
+        ? (
+          <LectorDigital
+            {...vista}
+            musicxml={contenido.datos}
+            dudosos={dudosos}
+            senalado={ocultando ? ocultando.primero : sonando}
+            eligiendo={!!ocultando}
+            alTocarCompas={ocultando ? elegirOculto : escuchando ? (c) => mando.current?.irA(c) : undefined}
+          />
+        )
         : <LectorPdf {...vista} contenido={contenido.datos} />)}
       {verTiempos && (
         <dl className="tiempos">
@@ -280,6 +316,8 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
     </div>
   )
 }
+
+const contarCompases = (musicxml: string) => new Set(musicxml.match(/<measure id="c\d+"/g)).size
 
 /** Mientras se lee, la pantalla no se apaga. El permiso se pierde al salir de la app y hay que pedirlo de nuevo. */
 function usePantallaEncendida() {

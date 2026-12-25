@@ -12,13 +12,14 @@ interface Props {
   musicxml: string
   lectura: Lectura
   alLeer: (cambio: Partial<Lectura>) => void
+  alOcultarCompases: () => void
 }
 
 /** Mueve toda la obra o una sola parte, y elige qué partes se ven. */
-export function PanelDePartes({ musicxml, lectura, alLeer }: Props) {
+export function PanelDePartes({ musicxml, lectura, alLeer, alOcultarCompases }: Props) {
   const lista = useMemo(() => leerPartes(musicxml), [musicxml])
   const tonalidad = useMemo(() => leerTonalidad(musicxml), [musicxml])
-  const { semitonos, partes = {} } = lectura
+  const { semitonos, partes = {}, ocultos = [] } = lectura
   const de = (id: string) => partes[id] ?? QUIETA
   const aLaVista = lista.filter((p) => !de(p.id).oculta)
   const cambiar = (id: string, cambio: Partial<AjusteDeParte>) => alLeer({ partes: { ...partes, [id]: { ...de(id), ...cambio } } })
@@ -58,8 +59,14 @@ export function PanelDePartes({ musicxml, lectura, alLeer }: Props) {
           {sueltas.map((p) => p.nombre).join(' y ')} {sueltas.length > 1 ? 'quedan' : 'queda'} en otra tonalidad que el resto. Para que suenen juntas, movela por octavas.
         </p>
       )}
-      {(semitonos !== 0 || lista.some((p) => de(p.id).semitonos || de(p.id).oculta)) && (
-        <button onClick={() => alLeer({ semitonos: 0, partes: {} })}>Volver todo al original</button>
+      <div className="fila">
+        <button onClick={alOcultarCompases}>Ocultar compases</button>
+        {ocultos.map(([a, b], i) => (
+          <button key={a} onClick={() => alLeer({ ocultos: ocultos.filter((_, j) => j !== i) })}>Mostrar {a === b ? `el ${a}` : `${a}–${b}`}</button>
+        ))}
+      </div>
+      {(semitonos !== 0 || ocultos.length > 0 || lista.some((p) => de(p.id).semitonos || de(p.id).oculta)) && (
+        <button onClick={() => alLeer({ semitonos: 0, partes: {}, ocultos: [] })}>Volver todo al original</button>
       )}
     </section>
   )

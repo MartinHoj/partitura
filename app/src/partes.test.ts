@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { correrArmadura, leerPartes, leerTonalidad, nombrarTonalidad, pentagramasVisibles, verComo } from './partes'
+import { compasALaVista, correrArmadura, leerPartes, leerTonalidad, nombrarTonalidad, ocultar, pentagramasVisibles, verComo } from './partes'
 
 const altura = (paso: string, octava: number, alteracion = 0) =>
   `<pitch><step>${paso}</step>${alteracion ? `<alter>${alteracion}</alter>` : ''}<octave>${octava}</octave></pitch>`
@@ -92,4 +92,30 @@ describe('tonalidad', () => {
     expect(nombrarTonalidad({ quintas: 0, menor: false }, -2)).toBe('Si♭ mayor')
     for (let q = -7; q <= 7; q++) for (let s = -12; s <= 12; s++) for (const m of [true, false]) expect(nombrarTonalidad({ quintas: q, menor: m }, s)).not.toContain('undefined')
   })
+})
+
+const conCompases = (...cs: string[]) => `<score-partwise><part-list><score-part id="P1"><part-name>Voz</part-name></score-part></part-list><part id="P1">${cs.map((c, i) => `<measure id="c${i + 1}" number="${i + 1}">${c}</measure>`).join('')}</part></score-partwise>`
+
+it('oculta compases, avisa dónde, y no pierde los cambios de clave o armadura que había en ellos', () => {
+  const xml = conCompases(
+    '<attributes><divisions>4</divisions><key><fifths>0</fifths></key><clef number="1"><sign>G</sign></clef><clef number="2"><sign>F</sign></clef></attributes>a',
+    '<attributes><key><fifths>2</fifths></key></attributes>b',
+    '<attributes><divisions>8</divisions><clef number="2"><sign>C</sign></clef></attributes>c',
+    '<print new-system="yes"/><attributes><time><beats>3</beats></time></attributes>d',
+    'e',
+  )
+  const visto = verComo(xml, 0, {}, [[2, 3]])
+  expect(visto).toContain('</attributes>a</measure><measure id="c4" number="4"><attributes><divisions>8</divisions><key><fifths>2</fifths></key><time><beats>3</beats></time><clef number="2"><sign>C</sign></clef></attributes><direction placement="above"><direction-type><words enclosure="rectangle">sin 2–3</words></direction-type></direction>d</measure><measure id="c5" number="5">e</measure>')
+  expect(visto).not.toMatch(/id="c[23]"/)
+  expect(verComo(xml, 2, {}, [[2, 3]])).toContain('<fifths>4</fifths>')
+  const sinElPrimero = verComo(xml, 0, {}, [[1, 1]])
+  expect(sinElPrimero).toContain('<part id="P1"><measure id="c2" number="2"><attributes><divisions>4</divisions><key><fifths>2</fifths></key><clef number="1">')
+  expect(sinElPrimero).toContain('sin el 1<')
+})
+
+it('junta tramos ocultos que se tocan y encuentra el compás a la vista', () => {
+  expect(ocultar([[5, 8]], 4, 2)).toEqual([[2, 8]])
+  expect(ocultar([[2, 3], [10, 12]], 5, 5)).toEqual([[2, 3], [5, 5], [10, 12]])
+  expect(ocultar([[2, 3], [10, 12]], 1, 20)).toEqual([[1, 20]])
+  expect([compasALaVista('c7', [[5, 8]]), compasALaVista('c2', [[1, 3]]), compasALaVista('c4', [[5, 8]])]).toEqual(['c4', 'c4', 'c4'])
 })

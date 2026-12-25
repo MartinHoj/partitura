@@ -9,7 +9,7 @@ Una canción o pieza de la biblioteca del cantante. Reúne su PDF original, su p
 _Avoid_: Canción, archivo, documento
 
 **PDF original**:
-El archivo tal como lo entregó el profesor o director. Nunca se modifica.
+El archivo tal como lo entregó el profesor o director, o las fotos de sus hojas reunidas en un PDF. Nunca se modifica.
 _Avoid_: Partitura (a secas), escaneo
 
 **Partitura digital**:
@@ -31,6 +31,10 @@ _Avoid_: Edición, arreglo
 **Parte**:
 Una línea o instrumento de la partitura digital que se puede mover u ocultar por separado, como la voz o el piano.
 _Avoid_: Pista, pentagrama, instrumento
+
+**Compás oculto**:
+Un compás de la partitura digital que el cantante eligió no ver ni escuchar. Sigue guardado y se puede volver a mostrar.
+_Avoid_: Compás borrado, corte
 
 **Transposición**:
 Un desplazamiento de altura, en semitonos u octavas, aplicado a toda la obra o a una sola parte. Es una forma de ver la partitura digital y no altera sus notas guardadas.
