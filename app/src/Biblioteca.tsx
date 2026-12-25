@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { nombrarPaginas, resumir } from './AvisosDeConversion'
+import { Ayuda } from './Ayuda'
 import { detener, useConversion } from './conversion'
 import { Copias } from './Copias'
 import * as datos from './datos'
@@ -37,6 +38,7 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
   const [fallas, setFallas] = useState<string[]>([])
   const [editada, setEditada] = useState<Obra>()
   const [enCopias, setEnCopias] = useState(false)
+  const [enAyuda, setEnAyuda] = useState(false)
 
   const recargar = () => datos.listarObras().then(setObras, () => setFallas(['No se pudo leer la biblioteca.']))
   const { ultima } = useSincro()
@@ -77,6 +79,7 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
     <div className="app">
       <header className="fila">
         <h1>Partitura</h1>
+        <button onClick={() => setEnAyuda(true)}>Ayuda</button>
         <button onClick={() => setEnCopias(true)}>Copias</button>
         <label className={`boton principal ${ocupada ? 'ocupado' : ''}`}>
           {ocupada ? 'Agregando…' : 'Agregar'}
@@ -117,6 +120,7 @@ export function Biblioteca({ alAbrir }: { alAbrir: (id: string) => void }) {
           ))}
         </ul>
       </div>
+      {enAyuda && <Ayuda alCerrar={() => setEnAyuda(false)} />}
       {enCopias && <Copias hayObras={!!obras?.length} alCerrar={() => { setEnCopias(false); void recargar().then(sincronizar) }} />}
       {editada && <Edicion key={editada.id} obra={editada} alCerrar={() => { setEditada(undefined); void recargar().then(sincronizar) }} />}
     </div>

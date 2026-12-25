@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AvisoDeConversion, PedidoDeConversion } from './AvisosDeConversion'
+import { Ayuda } from './Ayuda'
 import { useConversion } from './conversion'
 import { compasesDudosos } from './corregir'
 import { Corrector } from './Corrector'
@@ -10,6 +11,7 @@ import { EscrituraDeTexto } from './EscrituraDeTexto'
 import type { Herramienta, Trazo } from './Hoja'
 import { identificar } from './importar'
 import { hayIngreso } from './ingreso'
+import type { Tema } from './instructivo'
 import { LectorDigital } from './LectorDigital'
 import { LectorPdf } from './LectorPdf'
 import { PanelDePartes } from './PanelDePartes'
@@ -118,6 +120,7 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
   const [demoras, setDemoras] = useState<number[]>([])
   const [verTiempos, setVerTiempos] = useState(false)
   const [pidiendo, setPidiendo] = useState(false)
+  const [enAyuda, setEnAyuda] = useState(false)
   const conversion = useConversion(obra.id)
   const { version } = lectura
 
@@ -217,6 +220,15 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
     alMedir: (d: number[]) => setDemoras((ds) => [...ds, ...d].slice(-2000)),
   }
 
+  /** La ayuda se abre en lo que se está usando. */
+  const tema: Tema = corrigiendo ? 'corregir'
+    : ocultando ? 'ocultar'
+    : escuchando ? 'escuchar'
+    : herramienta !== 'leer' ? 'anotar'
+    : conversion ? 'convertir'
+    : verPartes && digital ? 'tono'
+    : 'leer'
+
   const ordenadas = demoras.toSorted((a, b) => a - b)
   const percentil = (p: number) => Math.round(ordenadas[Math.floor((ordenadas.length - 1) * p)] ?? 0)
 
@@ -236,6 +248,7 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
           {hayIngreso && !conversion && !versiones.includes('digital') && <button onClick={() => setPidiendo(true)}>Convertir</button>}
           {digital && !corrigiendo && !ocultando && !escuchando && herramienta === 'leer' && <button onClick={() => setEscuchando(true)}>Escuchar</button>}
           <button aria-pressed={verTiempos} onClick={() => setVerTiempos((v) => !v)}>Tiempos</button>
+          <button onClick={() => setEnAyuda(true)}>Ayuda</button>
         </div>
         {corrigiendo ? null : ocultando ? (
           <div className="fila">
@@ -281,6 +294,7 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver }: PropsAtril) {
       </header>
       <AvisoDeConversion obra={obra} alVer={() => alLeer({ version: 'digital' })} alReintentar={() => setPidiendo(true)} />
       {escribiendo && <EscrituraDeTexto inicial={escribiendo.contenido ?? ''} alCerrar={escribir} />}
+      {enAyuda && <Ayuda tema={tema} alCerrar={() => setEnAyuda(false)} />}
       {pidiendo && <PedidoDeConversion obra={obra} alCerrar={() => setPidiendo(false)} />}
       {error && <p role="alert">{error}</p>}
       {corrigiendo && digital && (

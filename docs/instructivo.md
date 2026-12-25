@@ -11,6 +11,8 @@ Partitura sirve para leer partituras en la tablet, escribirles encima y, si hace
 
 Con eso ya alcanza para usarla en el ensayo. Lo que sigue es para cuando quieras algo más.
 
+Si tenés una duda, tocá **Ayuda**. Abre este mismo instructivo dentro de la app, en la parte que explica lo que estás usando. Funciona sin internet.
+
 ## Instalar la app
 
 La app no está en Google Play: se instala con un archivo llamado `Partitura.apk`.

@@ -11,7 +11,7 @@ Nació para un cantante de coro que leía sus partituras en un lector de PDF com
   <img src="docs/capturas/escuchar.png" width="24%" alt="La partitura sonando, con el compás señalado">
 </p>
 
-**Para usarla, leé el [instructivo](docs/instructivo.md).**
+**Para usarla, leé el [instructivo](docs/instructivo.md).** También está dentro de la app, en **Ayuda**: es el mismo archivo.
 
 ## Qué hace
 
