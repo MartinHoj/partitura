@@ -24,8 +24,10 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // El mismo código que se prueba en el emulador, sin las herramientas de desarrollo.
+            minifyEnabled false
+            // La clave de esta computadora: es la que está registrada para ingresar con Google.
+            signingConfig signingConfigs.debug
         }
     }
 }

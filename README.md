@@ -73,6 +73,8 @@ cd app && pnpm apk
 
 Queda en `app/android/app/build/outputs/apk/debug/app-debug.apk`.
 
+Para instalar en una tablet, `pnpm instalador` arma la misma app sin las herramientas de desarrollo, en `app/android/app/build/outputs/apk/release/app-release.apk`. Las dos llevan la firma de la computadora que las arma (`~/.android/debug.keystore`). Guardá una copia de ese archivo en un lugar privado: con otra firma no se puede actualizar la app sin desinstalarla.
+
 Conversor. El segundo paso baja los modelos de homr y de PaddleOCR, y solo hace falta la primera vez:
 
 ```bash
