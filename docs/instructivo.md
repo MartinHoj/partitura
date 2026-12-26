@@ -136,6 +136,40 @@ Sirve, por ejemplo, para saltear una introducción larga. En **Tono y partes**, 
 
 Para verlos de nuevo, entrá a **Tono y partes** y tocá **Mostrar**.
 
+## Las voces del coro
+
+En una partitura de coro, la app muestra el nombre de cada voz: Soprano, Contralto, Tenor 1, Bajo 2. Si la partitura no los dice, los deduce por la clave y por la altura de cada línea.
+
+<img src="capturas/nombres-de-las-voces.png" width="300" alt="La ventana para corregir los nombres de las voces">
+
+Puede equivocarse, sobre todo entre voces parecidas. Para corregirlo:
+
+1. En **Tono y partes**, tocá **Nombres de las voces**.
+2. Elegí qué es cada pentagrama y, si hay dos iguales, el número. Cuando dos voces comparten un pentagrama, aparecen como **arriba** y **abajo**.
+3. Tocá **Listo**.
+
+Los nombres quedan guardados en la obra y se usan en toda la app: en **Mi parte**, en **Volumen** y en la partichella. Para poner otro, por ejemplo “Solista”, elegí **Otro** y escribilo.
+
+## Sacar la partichella
+
+La partichella es la partitura de una sola voz, sin las demás. Entra en menos hojas y se pasa menos de página.
+
+<img src="capturas/partichella.png" width="300" alt="La ventana Partichella, con las voces para elegir"> <img src="capturas/partichella-lista.png" width="300" alt="La partichella del tenor">
+
+En la versión **Digital**, tocá **Tono y partes** y después **Partichella**. Elegí la voz y qué hacer:
+
+- **Guardar**: queda como una obra nueva en la biblioteca, por ejemplo “Ave verum (Tenor 1)”. La obra completa no cambia.
+- **Guardar y corregir**: además la abre lista para cambiar notas, letra o acordes.
+- **Imprimir**: abre la impresión de la tablet, sin guardar nada.
+
+Sale en el tono que tengas puesto. Los silencios largos se juntan en uno solo, con la cantidad de compases arriba. Según la obra, también se puede elegir:
+
+- **Con la letra de otra voz**: muchas partituras escriben la letra una sola vez. La app la copia donde las dos voces cantan con el mismo ritmo, y avisa en qué compases no pudo.
+- **Con los acordes**, si la obra los tiene.
+- **Con tus anotaciones de esa voz**: las que hiciste sobre ese pentagrama.
+
+Si la partitura digital viene de una conversión, corregí primero los compases dudosos: los errores pasan a la partichella.
+
 ## Dar la nota
 
 El botón **♪**, abajo a la izquierda de la hoja, hace sonar la nota con la que entra tu voz en la página que estás mirando, y dice cuál es.
@@ -254,7 +288,8 @@ Arma un PDF nuevo, y el original no cambia.
 
 - Elegí si va **Con anotaciones** o **Sin anotaciones**.
 - Si la obra tiene las dos versiones, elegí **PDF** o **Digital**. La digital sale en el tono y con las partes que tenés a la vista: sirve para llevar la partitura ya transpuesta.
-- Queda en la carpeta **Documentos › Partitura** de la tablet. Tocá **Enviar** para mandarla por WhatsApp o correo, o para imprimirla.
+- Queda en la carpeta **Documentos › Partitura** de la tablet. Tocá **Enviar** para mandarla por WhatsApp o correo.
+- **Imprimir** abre la impresión de la tablet directamente. Hace falta una impresora que la tablet encuentre en la red, o elegir **Guardar como PDF**.
 - Siempre sale en papel blanco, aunque uses la app con fondo oscuro.
 
 ### Para quien usa Partitura
@@ -313,3 +348,5 @@ Para traer las obras de un archivo, tocá **Recuperar una copia**. Agrega lo que
 | Dice que es un archivo de MuseScore | En MuseScore, exportalo como MusicXML |
 | La conversión tiene muchos errores | Conseguí el PDF original en lugar de una foto, o seguí con el PDF: se puede leer y anotar igual |
 | Falta un compás | Fijate si está oculto, en **Tono y partes** |
+| Una voz tiene mal el nombre | En **Tono y partes**, tocá **Nombres de las voces** |
+| No aparece **Partichella** | La obra tiene una sola voz. Si son dos en un mismo pentagrama, indicalo en **Nombres de las voces** |

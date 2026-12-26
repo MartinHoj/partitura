@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { FilesystemPlugin, Directory } from '@capacitor/filesystem'
 
 /** Un archivo que se escribe de a trozos para que lo use otra app o la persona. */
@@ -12,23 +12,28 @@ export interface Guardado {
   /** Dónde quedó, para mostrarlo. Falta si solo se puede compartir. */
   lugar?: string
   compartir?: () => Promise<void>
+  /** Abre el cuadro de impresión del dispositivo. */
+  imprimir?: () => Promise<void>
 }
+
+const Imprimir = registerPlugin<{ imprimir(pedido: { uri: string; nombre: string }): Promise<void> }>('Imprimir')
 
 const CARPETA = 'Partitura'
 const JUNTAR = 1 << 20
 const UN_DIA = 86_400_000
 
-/** `soloEnviar`: no queda en Documentos, porque a la persona no le sirve ahí. */
-export async function crearSalida(nombre: string, tipo: string, { soloEnviar = false } = {}): Promise<Salida> {
-  return Capacitor.isNativePlatform() ? enLaTablet(nombre, soloEnviar) : enElNavegador(nombre, tipo)
+/** `soloEnviar`: no queda en Documentos, porque a la persona no le sirve ahí. `soloImprimir`: tampoco queda; si el navegador no puede imprimir un PDF, lo descarga. */
+export async function crearSalida(nombre: string, tipo: string, { soloEnviar = false, soloImprimir = false } = {}): Promise<Salida> {
+  return Capacitor.isNativePlatform() ? enLaTablet(nombre, soloEnviar || soloImprimir) : enElNavegador(nombre, tipo, soloImprimir && navigator.pdfViewerEnabled)
 }
 
-function enElNavegador(nombre: string, tipo: string): Salida {
+function enElNavegador(nombre: string, tipo: string, soloImprimir: boolean): Salida {
   const trozos: BlobPart[] = []
   return {
     escribir: async (t) => void trozos.push(t.slice()),
     async terminar() {
       const url = URL.createObjectURL(new Blob(trozos, { type: tipo }))
+      if (soloImprimir) return { imprimir: () => imprimirEnMarco(url) }
       const enlace = Object.assign(document.createElement('a'), { href: url, download: nombre })
       enlace.click()
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
@@ -36,6 +41,17 @@ function enElNavegador(nombre: string, tipo: string): Salida {
     },
     descartar: async () => void trozos.splice(0),
   }
+}
+
+/** El navegador imprime lo que muestra: el PDF va en un marco que no se ve, hasta la próxima impresión. */
+async function imprimirEnMarco(url: string): Promise<void> {
+  document.querySelector('iframe[data-imprimir]')?.remove()
+  const marco = document.createElement('iframe')
+  marco.dataset.imprimir = ''
+  marco.style.cssText = 'position:fixed;width:1px;height:1px;left:-9999px;border:0'
+  marco.src = url
+  await new Promise((listo) => { marco.onload = listo; document.body.append(marco) })
+  marco.contentWindow!.print()
 }
 
 async function enLaTablet(nombre: string, soloEnviar: boolean): Promise<Salida> {
@@ -73,6 +89,7 @@ async function enLaTablet(nombre: string, soloEnviar: boolean): Promise<Salida> 
       const { uri } = await Filesystem.getUri({ path: `${CARPETA}/${final}`, directory })
       return {
         lugar: directory === Directory.Documents ? `Documentos › ${CARPETA} › ${final}` : undefined,
+        imprimir: () => Imprimir.imprimir({ uri, nombre: final }),
         async compartir() {
           const { Share } = await import('@capacitor/share')
           await Share.share({ title: final, files: [uri] }).catch((e: Error) => {

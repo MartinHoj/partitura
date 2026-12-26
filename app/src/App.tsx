@@ -19,6 +19,8 @@ export function App() {
   const [entrada, setEntrada] = useState<Entrada>()
   /** La última obra que se leyó. Al volver a la lista, queda a la vista. */
   const [leida, setLeida] = useState(lugar.obra)
+  /** Una partichella recién guardada que se quiso corregir. */
+  const [porCorregir, setPorCorregir] = useState<string>()
   const recorrido = useRecorrido(lugar.lista, lugar.obra)
   const [recibidos, setRecibidos] = useState<Recibido[]>([])
   const [recibiendo, setRecibiendo] = useState(false)
@@ -62,6 +64,7 @@ export function App() {
     history[como](nuevo, '')
     setLugar(nuevo)
     setEntrada(entrada)
+    setPorCorregir(undefined)
     if (nuevo.obra) setLeida(nuevo.obra)
   }
   const { lista } = lugar
@@ -77,6 +80,9 @@ export function App() {
           // Reemplaza el lugar: Atrás vuelve a la lista sin recorrer las obras una por una.
           alPasar={(obra, desde) => ir({ lista, obra }, desde, 'replaceState')}
           alVolver={() => history.back()}
+          paraCorregir={porCorregir === lugar.obra}
+          // Una partichella no es de la lista: Atrás vuelve a la obra de donde salió.
+          alAbrir={(obra, corregir) => { ir({ obra }); if (corregir) setPorCorregir(obra) }}
         />
       ) : lista ? <PaginaDeLista key={lista} id={lista} venia={leida} alAbrir={(obra) => ir({ lista, obra }, 'principio')} alVolver={() => history.back()} />
         : <Biblioteca enListas={!!lugar.enListas} alCambiar={(enListas) => ir({ enListas }, undefined, 'replaceState')} alAbrirLista={(l) => { setLeida(undefined); ir({ lista: l }) }} alAbrir={(obra) => ir({ obra })} recibido={recibidos[0]} alTomar={() => setRecibidos((rs) => rs.slice(1))} />}

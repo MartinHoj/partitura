@@ -5,6 +5,8 @@ import { estaOculto, leerPartes, verComo } from './partes'
 
 export interface Sonido {
   parte: string
+  /** El pentagrama de esa parte, contado desde 1. */
+  pentagrama: number
   /** Como en MIDI: 60 es el Do central. */
   altura: number
   /** Como está escrita: La♭ y Sol♯ suenan igual. */
@@ -53,7 +55,7 @@ const texto = (e: Element | undefined, ...ruta: string[]) => ruta.reduce(hijo, e
 const numero = (e: Element | undefined, ...ruta: string[]) => Number(texto(e, ...ruta) ?? 0) || 0
 
 /** Una nota dentro de su compás. Los tiempos son en negras. */
-interface Nota { id: string; altura: number; nombre: string; inicio: number; duracion: number; viene: boolean; sigue: boolean }
+interface Nota { id: string; pentagrama: number; altura: number; nombre: string; inicio: number; duracion: number; viene: boolean; sigue: boolean }
 
 /** Cuántas negras lleva un compás entero y cada golpe. */
 interface Cifra { largo: number; golpe: number }
@@ -124,7 +126,7 @@ function leerParte(parte: Element): Leido[] {
           const altura = 12 * (numero(tono, 'octave') + 1) + SEMITONOS[paso]! + alteracion + traslado
           // Un instrumento que traspone suena distinto de lo que dice.
           const nombre = traslado % 12 ? NOTAS[altura % 12]! : NOMBRES[paso] + (alteracion < 0 ? '♭' : '♯').repeat(Math.abs(alteracion))
-          leido.notas.push({ id: e.getAttribute('id') ?? '', altura, nombre, inicio, duracion, viene: ligadas.includes('stop'), sigue: ligadas.includes('start') })
+          leido.notas.push({ id: e.getAttribute('id') ?? '', pentagrama: numero(e, 'staff') || 1, altura, nombre, inicio, duracion, viene: ligadas.includes('stop'), sigue: ligadas.includes('start') })
         }
         anterior = inicio
         ahora = Math.max(ahora, inicio + duracion)
@@ -256,7 +258,7 @@ export function leerMusica(doc: Document, ocultos: (compas: number) => boolean =
         if (sonido && Math.abs(sonido.inicio + sonido.duracion - inicio) < CASI) {
           sonido.duracion += n.duracion
           sonido.notas.push(n.id)
-        } else sonidos.push((sonido = { parte: id, altura: n.altura, nombre: n.nombre, inicio, duracion: n.duracion, notas: [n.id] }))
+        } else sonidos.push((sonido = { parte: id, pentagrama: n.pentagrama, altura: n.altura, nombre: n.nombre, inicio, duracion: n.duracion, notas: [n.id] }))
         if (n.sigue) abiertas.set(clave, sonido)
         else abiertas.delete(clave)
       }
@@ -296,13 +298,16 @@ export function leerComoSuena(musicxml: string, { semitonos, partes, ocultos }: 
   return leerMusica(doc, (n) => estaOculto(n, ocultos))
 }
 
-/** Con qué entra una parte desde un compás: su primera nota, y todo lo que suena en ese momento, de abajo hacia arriba. */
-export function buscarEntrada({ sonidos, recorrido }: Musica, parte: string, compas: string, abajo = false): { nota: Sonido; acorde: Sonido[] } | undefined {
+const esSuyo = ({ id, pentagrama }: MiParte) => (s: Sonido) => s.parte === id && (!pentagrama || s.pentagrama === pentagrama)
+
+/** Con qué entra una voz desde un compás: su primera nota, y todo lo que suena en ese momento, de abajo hacia arriba. */
+export function buscarEntrada({ sonidos, recorrido }: Musica, mia: MiParte, compas: string): { nota: Sonido; acorde: Sonido[] } | undefined {
   const desde = recorrido.find((p) => p.compas === compas)?.inicio ?? 0
-  const primera = sonidos.find((s) => s.parte === parte && s.inicio >= desde - CASI)
+  const suyos = sonidos.filter(esSuyo(mia))
+  const primera = suyos.find((s) => s.inicio >= desde - CASI)
   if (!primera) return undefined
-  const juntas = sonidos.filter((s) => s.parte === parte && Math.abs(s.inicio - primera.inicio) < CASI)
-  const nota = juntas.reduce((a, b) => (abajo === b.altura < a.altura ? b : a))
+  const juntas = suyos.filter((s) => Math.abs(s.inicio - primera.inicio) < CASI)
+  const nota = juntas.reduce((a, b) => (!!mia.abajo === b.altura < a.altura ? b : a))
   const acorde = sonidos.filter((s) => s.inicio < nota.inicio + CASI && s.inicio + s.duracion > nota.inicio + CASI).sort((a, b) => a.altura - b.altura)
   return { nota, acorde }
 }
@@ -310,9 +315,10 @@ export function buscarEntrada({ sonidos, recorrido }: Musica, parte: string, com
 export interface SonidoPropio extends Sonido { compas: string }
 
 /** Lo que canta, en orden y como suena. Si hay otra voz en el mismo pentagrama, solo la suya: la de arriba o la de abajo. */
-export function seguirVoz({ sonidos, recorrido }: Musica, { id, abajo, octavaAbajo }: MiParte): SonidoPropio[] {
+export function seguirVoz({ sonidos, recorrido }: Musica, mia: MiParte): SonidoPropio[] {
+  const { abajo, octavaAbajo } = mia
   const propios: SonidoPropio[] = []
-  const parte = sonidos.filter((s) => s.parte === id)
+  const parte = sonidos.filter(esSuyo(mia))
   let suenan: Sonido[] = []
   let en = 0
   for (const [i, s] of parte.entries()) {

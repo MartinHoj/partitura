@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lectura, MiParte } from './datos'
-import { guardarCostumbre, leerCostumbre, miParteDe } from './miParte'
+import { conVoz, guardarCostumbre, leerCostumbre, miParteDe, miVozEn } from './miParte'
 import { buscarEntrada, leerComoSuena, NOTAS, type Musica } from './musica'
-import { leerPartes, proponerParte, tieneDosVoces } from './partes'
+import { leerPartes, proponerVoz, tieneDosVoces, vocesDe } from './partes'
 import { Diapason } from './sonidos'
 import { useDialogo } from './useDialogo'
 
@@ -23,8 +23,9 @@ interface Props {
 export function DarLaNota({ musicxml, compas = '', lectura, alLeer }: Props) {
   const { nota } = lectura
   const miParte = useMemo(() => miParteDe(lectura), [lectura.miParte])
-  const lista = useMemo(() => (musicxml ? leerPartes(musicxml) : []), [musicxml])
-  const parte = lista.length === 1 ? lista[0]!.id : lista.find((p) => p.id === miParte.id)?.id
+  const partes = useMemo(() => (musicxml ? leerPartes(musicxml) : []), [musicxml])
+  const voz = miVozEn(partes, miParte)
+  const parte = voz?.parte
   const diapason = useRef<Diapason>(undefined)
   const leida = useRef<{ clave: string; musica: Musica }>(undefined)
   const [dada, setDada] = useState<string>()
@@ -67,10 +68,10 @@ export function DarLaNota({ musicxml, compas = '', lectura, alLeer }: Props) {
     sonar([n - (mia.octavaAbajo ? 12 : 0)], NOTAS[n % 12]!)
   }
 
-  function dar(conAcorde: boolean, mia: MiParte = { ...miParte, id: parte }) {
+  function dar(conAcorde: boolean, mia: MiParte = conVoz(miParte, voz)) {
     if (!musicxml) return nota === undefined ? setEligiendo(true) : darElegida(nota)
     if (!mia.id) return setEligiendo(true)
-    const entrada = buscarEntrada(leer(), mia.id, compas, mia.abajo)
+    const entrada = buscarEntrada(leer(), mia, compas)
     if (!entrada) return setDada('Tu parte no entra más')
     const altura = (s: typeof entrada.nota) => s.altura - (s === entrada.nota && mia.octavaAbajo ? 12 : 0)
     if (!conAcorde) return sonar([altura(entrada.nota)], entrada.nota.nombre)
@@ -149,23 +150,23 @@ interface PropsParte {
 
 export function ElegirParte({ musicxml, miParte, accion, alCerrar }: PropsParte) {
   const dialogo = useDialogo()
-  const lista = useMemo(() => leerPartes(musicxml), [musicxml])
-  const [mia, setMia] = useState<MiParte>(() => {
-    const guardada = lista.find((p) => p.id === miParte.id)
-    return { ...miParte, id: (guardada ?? proponerParte(musicxml, lista, leerCostumbre().nombre))?.id }
-  })
+  const partes = useMemo(() => leerPartes(musicxml), [musicxml])
+  const voces = useMemo(() => vocesDe(partes), [partes])
+  const [mia, setMia] = useState<MiParte>(() => conVoz(miParte, miVozEn(partes, miParte) ?? proponerVoz(musicxml, voces, leerCostumbre().nombre)))
+  const voz = miVozEn(partes, mia)
   const elegida = useRef<MiParte>(undefined)
   const cambiar = (cambio: MiParte) => setMia((m) => ({ ...m, ...cambio }))
-  const dos = useMemo(() => !!mia.id && tieneDosVoces(musicxml, mia.id), [musicxml, mia.id])
+  /** De un instrumento, o de una voz que a veces se divide, falta saber cuál de las dos notas. */
+  const dos = useMemo(() => !!voz && (voz.sedivide ?? (!voz.lugar && !voz.cuerda && tieneDosVoces(musicxml, voz.parte))), [musicxml, voz])
 
   return (
     <dialog ref={dialogo} tabIndex={-1} aria-label="Mi parte" onClose={() => alCerrar(elegida.current)}>
       <div className="confirmar">
-        {lista.length > 1 && (
+        {voces.length > 1 && (
           <section>
             <h2>¿Cuál es tu parte?</h2>
             <div className="opciones" role="group" aria-label="Mi parte">
-              {lista.map((p) => <button key={p.id} aria-pressed={p.id === mia.id} onClick={() => cambiar({ id: p.id })}>{p.nombre}</button>)}
+              {voces.map((v, i) => <button key={i} aria-pressed={v === voz} onClick={() => setMia((m) => conVoz({ ...m, abajo: undefined }, v))}>{v.nombre}</button>)}
             </div>
           </section>
         )}
@@ -186,7 +187,7 @@ export function ElegirParte({ musicxml, miParte, accion, alCerrar }: PropsParte)
             className="principal"
             onClick={() => {
               elegida.current = mia
-              guardarCostumbre({ octavaAbajo: mia.octavaAbajo, ...(lista.length > 1 && { nombre: lista.find((p) => p.id === mia.id)?.nombre }) })
+              guardarCostumbre({ octavaAbajo: mia.octavaAbajo, ...(voces.length > 1 && { nombre: voz?.nombre }) })
               dialogo.current!.close()
             }}
           >

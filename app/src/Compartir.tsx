@@ -51,15 +51,18 @@ export function Compartir({ obra, lista, alCerrar }: Props) {
     setOcupada(undefined)
   }
 
-  const exportarPdf = () => intentar('Preparando…', async () => {
+  const exportarPdf = (soloImprimir = false) => intentar('Preparando…', async () => {
     setGuardado(undefined)
     const { signal } = (corte.current = new AbortController())
     const { exportar, nombrar } = await import('./armarExportado')
     const pedido = { version, conMarcas: conMarcas.pdf && marcas[version] > 0 }
-    const salida = await crearSalida(nombrar(obra!, pedido), 'application/pdf')
+    const salida = await crearSalida(nombrar(obra!, pedido), 'application/pdf', { soloImprimir })
     try {
       await exportar(obra!.id, pedido, salida.escribir, (hechas, total) => setOcupada(`Página ${hechas} de ${total}…`), signal)
-      setGuardado(await salida.terminar())
+      const listo = await salida.terminar()
+      signal.throwIfAborted()
+      if (soloImprimir && listo.imprimir) await listo.imprimir()
+      else setGuardado(listo)
     } catch (e) {
       await salida.descartar()
       throw e
@@ -122,6 +125,7 @@ export function Compartir({ obra, lista, alCerrar }: Props) {
         <div className="fila">
           <span className="espacio" />
           <button onClick={() => (armando && enPdf ? corte.current?.abort() : dialogo.current!.close())}>{armando && enPdf ? 'Cancelar' : 'Cerrar'}</button>
+          {enPdf && !guardado && <button disabled={!!ocupada} onClick={() => void exportarPdf(true)}>Imprimir</button>}
           {!enPdf ? <button className="principal" disabled={!!ocupada || !obras.length} onClick={() => void mandar()}>Enviar</button>
             : guardado?.compartir ? <button className="principal" disabled={!!ocupada} onClick={() => void intentar('Abriendo…', guardado.compartir!)}>Enviar</button>
               : <button className="principal" disabled={!!ocupada || !!guardado} onClick={() => void exportarPdf()}>Exportar</button>}

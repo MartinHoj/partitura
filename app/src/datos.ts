@@ -20,6 +20,8 @@ export interface AjusteDeParte { semitonos: number; oculta: boolean }
 /** Qué canta quien usa la app en esta obra. */
 export interface MiParte {
   id?: string
+  /** En cuál de los pentagramas de esa parte, si tiene más de uno. */
+  pentagrama?: number
   /** Si en su parte hay dos voces juntas, canta la de abajo. */
   abajo?: boolean
   /** Lee en clave de sol y suena una octava más abajo. */

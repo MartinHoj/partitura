@@ -3,8 +3,8 @@ import { ComoTeQueda, type Cantadas } from './ComoTeQueda'
 import { ElegirParte } from './DarLaNota'
 import type { AjusteDeParte, Lectura } from './datos'
 import { MAX_SEMITONOS, nombrarSemitonos } from './Lector'
-import { miParteDe } from './miParte'
-import { leerPartes, leerTonalidad, nombrarTonalidad } from './partes'
+import { miParteDe, miVozEn } from './miParte'
+import { leerPartes, leerTonalidad, nombrarTonalidad, vocesDe } from './partes'
 import type { Registro } from './registro'
 
 const QUIETA: AjusteDeParte = { semitonos: 0, oculta: false }
@@ -17,19 +17,22 @@ interface Props {
   lectura: Lectura
   alLeer: (cambio: Partial<Lectura>) => void
   alOcultarCompases: () => void
+  alNombrar: () => void
+  alSacarPartichella: () => void
   cantadas?: Cantadas
   registro?: Registro
   alMarcar: (r: Registro) => void
 }
 
 /** Mueve toda la obra o una sola parte, y elige qué partes se ven. */
-export function PanelDePartes({ musicxml, lectura, alLeer, alOcultarCompases, ...voz }: Props) {
+export function PanelDePartes({ musicxml, lectura, alLeer, alOcultarCompases, alNombrar, alSacarPartichella, ...voz }: Props) {
   const lista = useMemo(() => leerPartes(musicxml), [musicxml])
   const tonalidad = useMemo(() => leerTonalidad(musicxml), [musicxml])
   const { semitonos, partes = {}, ocultos = [] } = lectura
   const miParte = miParteDe(lectura)
   const [eligiendo, setEligiendo] = useState(false)
-  const mia = lista.length > 1 ? lista.find((p) => p.id === miParte.id)?.nombre : ''
+  const voces = vocesDe(lista)
+  const mia = voces.length > 1 ? miVozEn(lista, miParte)?.nombre : ''
   const de = (id: string) => partes[id] ?? QUIETA
   const aLaVista = lista.filter((p) => !de(p.id).oculta)
   const cambiar = (id: string, cambio: Partial<AjusteDeParte>) => alLeer({ partes: { ...partes, [id]: { ...de(id), ...cambio } } })
@@ -71,6 +74,8 @@ export function PanelDePartes({ musicxml, lectura, alLeer, alOcultarCompases, ..
       )}
       <div className="fila">
         <button onClick={() => setEligiendo(true)}>Mi parte{mia && `: ${mia}`}{miParte.octavaAbajo && ', octava abajo'}</button>
+        <button onClick={alNombrar}>Nombres de las voces</button>
+        {voces.length > 1 && <button onClick={alSacarPartichella}>Partichella</button>}
         <button onClick={alOcultarCompases}>Ocultar compases</button>
         {ocultos.map(([a, b], i) => (
           <button key={a} onClick={() => alLeer({ ocultos: ocultos.filter((_, j) => j !== i) })}>Mostrar {a === b ? `el ${a}` : `${a}–${b}`}</button>

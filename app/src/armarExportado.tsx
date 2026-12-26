@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { leerCajas, ubicar, type Caja } from './anclas'
 import * as datos from './datos'
-import type { Marca, Obra, Version } from './datos'
+import type { Lectura, Marca, Obra, Version } from './datos'
 import { escribirPdf } from './escribirPdf'
 import { Dibujo } from './Hoja'
 import { identificar } from './importar'
@@ -37,14 +37,30 @@ export function nombrar({ titulo }: Pick<Obra, 'titulo'>, { version, conMarcas }
 
 /** Arma un PDF para imprimir o mandar, página por página. El original no se toca. */
 export async function exportar(
-  id: string, { version, conMarcas }: Pedido, escribir: (trozo: Uint8Array) => Promise<void>, alAvanzar: (hechas: number, total: number) => void, senal: AbortSignal,
+  id: string, { version, conMarcas }: Pedido, escribir: Escribir, alAvanzar: Avance, senal: AbortSignal,
 ): Promise<void> {
   const obra = (await datos.leerObra(id))!
   const contenido = await datos.leerArchivo(id, version)
   const marcas = conMarcas ? (await datos.leerMarcas(id)).filter((m) => m.version === version) : []
+  await armar(typeof contenido === 'string' ? digital({ ...obra, musicxml: identificar(contenido), marcas }) : original(contenido, marcas), escribir, alAvanzar, senal)
+}
+
+/** Una partitura digital que puede no estar en la biblioteca. */
+export interface Suelta extends Pick<Obra, 'titulo' | 'autor'> {
+  musicxml: string
+  marcas: Marca[]
+  lectura: Pick<Lectura, 'semitonos' | 'partes' | 'ocultos'>
+}
+
+export const exportarSuelta = (suelta: Suelta, escribir: Escribir, alAvanzar: Avance, senal: AbortSignal) => armar(digital(suelta), escribir, alAvanzar, senal)
+
+type Escribir = (trozo: Uint8Array) => Promise<void>
+type Avance = (hechas: number, total: number) => void
+
+async function armar(hojas: AsyncGenerator<HojaLista, void>, escribir: Escribir, alAvanzar: Avance, senal: AbortSignal): Promise<void> {
   const pdf = escribirPdf(escribir)
   let hechas = 0
-  for await (const { total, canvas, puntos } of typeof contenido === 'string' ? digital(obra, identificar(contenido), marcas) : original(contenido, marcas)) {
+  for await (const { total, canvas, puntos } of hojas) {
     senal.throwIfAborted()
     const jpeg = await new Promise<Blob | null>((listo) => canvas.toBlob(listo, 'image/jpeg', CALIDAD))
     if (!jpeg) throw new Error('No alcanzó la memoria para armar el PDF.')
@@ -78,13 +94,13 @@ async function* original(contenido: ArrayBuffer, marcas: Marca[]): AsyncGenerato
 }
 
 /** En el tono y con las partes y compases que tiene a la vista. */
-async function* digital(obra: Obra, musicxml: string, marcas: Marca[]): AsyncGenerator<HojaLista, void> {
+async function* digital({ musicxml, marcas, lectura, ...datosDeObra }: Suelta): AsyncGenerator<HojaLista, void> {
   const motor = crearMotor()
   const medidor = document.createElement('div')
   medidor.style.cssText = `position:fixed;left:-9999px;top:0;width:${A4.ancho}px;height:${A4.alto}px;visibility:hidden`
   document.body.append(medidor)
   try {
-    const { semitonos, partes, ocultos } = obra.lectura
+    const { semitonos, partes, ocultos } = lectura
     const [ancho, alto] = [A4.ancho - 2 * MARGEN.lado, A4.alto - MARGEN.arriba - MARGEN.abajo]
     const { paginas } = await motor.pedir({ tipo: 'abrir', musicxml, compas: '', vista: { ancho, alto, tamano: TAMANO, semitonos, partes, ocultos } })
     const numeros = pentagramasVisibles(leerPartes(musicxml), partes)
@@ -103,7 +119,7 @@ async function* digital(obra: Obra, musicxml: string, marcas: Marca[]): AsyncGen
       const g = canvas.getContext('2d')!
       g.scale(escala, escala)
       for (const c of [capa, musica]) if (c) g.drawImage(c, MARGEN.lado, MARGEN.arriba, ancho, alto)
-      encabezar(g, obra, n, paginas!)
+      encabezar(g, datosDeObra, n, paginas!)
       yield { total: paginas!, canvas, puntos: A4.puntos }
     }
   } finally {
@@ -114,7 +130,7 @@ async function* digital(obra: Obra, musicxml: string, marcas: Marca[]): AsyncGen
 
 const LETRAS = { titulo: '700 24px Times', autor: '400 14px Times', repetido: 'italic 400 13px Times', numero: '400 13px Times' }
 
-function encabezar(g: CanvasRenderingContext2D, { titulo, autor }: Obra, pagina: number, paginas: number) {
+function encabezar(g: CanvasRenderingContext2D, { titulo, autor }: Pick<Obra, 'titulo' | 'autor'>, pagina: number, paginas: number) {
   const borde = MARGEN.lado + 22
   g.fillStyle = '#000'
   const escribir = (texto: string, letra: string, lado: 'left' | 'center' | 'right', y: number) => {

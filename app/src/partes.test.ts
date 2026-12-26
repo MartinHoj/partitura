@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compasALaVista, correrArmadura, leerPartes, leerTonalidad, nombrarTonalidad, ocultar, pentagramasVisibles, proponerParte, tieneDosVoces, verComo } from './partes'
+import { compasALaVista, correrArmadura, leerPartes, leerTonalidad, nombrarTonalidad, ocultar, pentagramasVisibles, proponerVoz, tieneDosVoces, vocesDe, verComo } from './partes'
 
 const altura = (paso: string, octava: number, alteracion = 0) =>
   `<pitch><step>${paso}</step>${alteracion ? `<alter>${alteracion}</alter>` : ''}<octave>${octava}</octave></pitch>`
@@ -69,7 +69,7 @@ describe('verComo', () => {
 
 describe('partes', () => {
   it('lee nombres y pentagramas', () => {
-    expect(leerPartes(obra(''))).toEqual([{ id: 'P1', nombre: 'Voz & coro', pentagramas: 1 }, { id: 'P2', nombre: 'Parte 2', pentagramas: 2 }])
+    expect(leerPartes(obra(''))).toEqual([{ id: 'P1', nombre: 'Voz & coro', pentagramas: 1, voces: [] }, { id: 'P2', nombre: 'Parte 2', pentagramas: 2, voces: [] }])
   })
 
   it('los pentagramas conservan su número al ocultar una parte', () => {
@@ -123,7 +123,7 @@ it('junta tramos ocultos que se tocan y encuentra el compás a la vista', () => 
 it('propone la parte que canta', () => {
   const obra = (...partes: [string, string][]) => `<part-list>${partes.map(([n], i) => `<score-part id="P${i}"><part-name>${n}</part-name></score-part>`).join('')}</part-list>${partes.map(([, m], i) => `<part id="P${i}">${m}</part>`).join('')}`
   const LETRA = '<note><lyric><text>la</text></lyric></note>'
-  const proponer = (xml: string, antes?: string) => proponerParte(xml, leerPartes(xml), antes)?.nombre
+  const proponer = (xml: string, antes?: string) => proponerVoz(xml, vocesDe(leerPartes(xml)), antes)?.nombre
   expect(proponer(obra(['Piano', ''], ['Solo', LETRA]))).toBe('Solo')
   expect(proponer(obra(['Flauta', LETRA], ['Tenor', LETRA]))).toBe('Tenor')
   expect(proponer(obra(['Piano', ''], ['Contralto', '']))).toBe('Contralto')

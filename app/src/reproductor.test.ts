@@ -65,7 +65,7 @@ function pasar(segundos: number) {
 
 /** Compases de 4 negras en negra = 60, con una nota por compás: 60 en el primero, 61 en el segundo… */
 const obra = (compases: number[], negra = 1): Musica => ({
-  sonidos: compases.map((n, i) => ({ parte: 'P1', altura: 59 + n, nombre: '', inicio: i * 4 * negra, duracion: 4 * negra, notas: [] })),
+  sonidos: compases.map((n, i) => ({ parte: 'P1', pentagrama: 1, altura: 59 + n, nombre: '', inicio: i * 4 * negra, duracion: 4 * negra, notas: [] })),
   recorrido: compases.map((n, i) => ({ compas: `c${n}`, inicio: i * 4 * negra, duracion: 4 * negra, golpe: negra, golpes: 4, faltan: 0 })),
   pulsos: compases.flatMap((_, i) => [0, 1, 2, 3].map((k) => ({ inicio: (i * 4 + k) * negra, fuerte: k === 0 }))),
   pulso: 60 / negra,

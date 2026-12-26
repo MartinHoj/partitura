@@ -1,7 +1,7 @@
 import createVerovioModule from 'verovio/wasm'
 import { VerovioToolkit } from 'verovio/esm'
 import type { Pedido, Respuesta, Vista } from './motor'
-import { compasALaVista, verComo } from './partes'
+import { compasALaVista, compasDibujado, silenciosJuntos, verComo } from './partes'
 
 const herramienta = createVerovioModule().then((modulo) => new VerovioToolkit(modulo))
 
@@ -31,8 +31,9 @@ self.onmessage = async ({ data }: MessageEvent<Pedido>) => {
     const inicio = performance.now()
     if (data.tipo === 'abrir') {
       aplicar(t, data.vista)
-      if (!t.loadData(verComo(data.musicxml, data.vista.semitonos, data.vista.partes, data.vista.ocultos))) throw new Error('No se pudo leer la partitura.')
-      const pagina = Math.max(1, data.compas ? t.getPageWithElement(compasALaVista(data.compas, data.vista.ocultos)) : 1)
+      const { semitonos, partes, ocultos, tramo } = data.vista
+      if (!t.loadData(verComo(data.musicxml, semitonos, partes, ocultos, !!tramo))) throw new Error('No se pudo leer la partitura.')
+      const pagina = Math.max(1, data.compas ? t.getPageWithElement(compasDibujado(compasALaVista(data.compas, ocultos), silenciosJuntos(data.musicxml, ocultos))) : 1)
       respuesta = { id: data.id, ok: true, paginas: t.getPageCount(), pagina, ms: performance.now() - inicio }
     } else if (data.tipo === 'buscar') {
       respuesta = { id: data.id, ok: true, pagina: t.getPageWithElement(data.compas), ms: performance.now() - inicio }

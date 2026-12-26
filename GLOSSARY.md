@@ -32,6 +32,14 @@ _Avoid_: Edición, arreglo
 Una línea o instrumento de la partitura digital que se puede mover u ocultar por separado, como la voz o el piano.
 _Avoid_: Pista, pentagrama, instrumento
 
+**Voz**:
+Lo que canta una cuerda del coro, como Tenor 1 o Bajo 2. Puede ocupar una parte entera o compartir un pentagrama con otra. Si la partitura no la nombra, la app deduce el nombre y el cantante lo puede corregir.
+_Avoid_: Cuerda (es el grupo de personas), canal
+
+**Partichella**:
+La partitura digital de una sola voz, sacada de la obra completa. Se imprime o se guarda como una obra aparte, y desde ahí cada una sigue por su lado.
+_Avoid_: Particella, parte (es la línea dentro de la obra completa), extracto
+
 **Compás oculto**:
 Un compás de la partitura digital que el cantante eligió no ver ni escuchar. Sigue guardado y se puede volver a mostrar.
 _Avoid_: Compás borrado, corte

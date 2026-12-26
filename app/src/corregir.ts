@@ -16,11 +16,11 @@ const ORDEN = [
   'time-modification', 'stem', 'notehead', 'notehead-text', 'staff', 'beam', 'notations', 'lyric', 'play', 'listen',
 ]
 
-const hijos = (e: Element, etiqueta: string) => [...e.children].filter((h) => h.tagName === etiqueta)
-const hijo = (e: Element, etiqueta: string) => hijos(e, etiqueta)[0]
-const texto = (e: Element | undefined, ...ruta: string[]) => ruta.reduce<Element | undefined>((x, etiqueta) => x && hijo(x, etiqueta), e)?.textContent?.trim()
-const numero = (e: Element | undefined, ...ruta: string[]) => Number(texto(e, ...ruta) ?? 0)
-const quitarHijos = (e: Element, ...etiquetas: string[]) => etiquetas.forEach((t) => hijos(e, t).forEach((h) => h.remove()))
+export const hijos = (e: Element, etiqueta: string) => [...e.children].filter((h) => h.tagName === etiqueta)
+export const hijo = (e: Element, etiqueta: string) => hijos(e, etiqueta)[0]
+export const texto = (e: Element | undefined, ...ruta: string[]) => ruta.reduce<Element | undefined>((x, etiqueta) => x && hijo(x, etiqueta), e)?.textContent?.trim()
+export const numero = (e: Element | undefined, ...ruta: string[]) => Number(texto(e, ...ruta) ?? 0)
+export const quitarHijos = (e: Element, ...etiquetas: string[]) => etiquetas.forEach((t) => hijos(e, t).forEach((h) => h.remove()))
 
 function crear(padre: Element, etiqueta: string, contenido?: string | number): Element {
   const e = padre.ownerDocument.createElement(etiqueta)
@@ -28,17 +28,17 @@ function crear(padre: Element, etiqueta: string, contenido?: string | number): E
   return e
 }
 
-function agregar(padre: Element, etiqueta: string, contenido?: string | number): Element {
+export function agregar(padre: Element, etiqueta: string, contenido?: string | number): Element {
   return padre.appendChild(crear(padre, etiqueta, contenido))
 }
 
 /** Pone un dato en su lugar dentro de la nota y reemplaza el que hubiera. */
-function poner(nota: Element, etiqueta: string, contenido?: string | number): Element {
+export function poner(nota: Element, etiqueta: string, contenido?: string | number): Element {
   quitarHijos(nota, etiqueta)
   return insertar(nota, crear(nota, etiqueta, contenido))
 }
 
-function insertar(nota: Element, nuevo: Element): Element {
+export function insertar(nota: Element, nuevo: Element): Element {
   const lugar = ORDEN.indexOf(nuevo.tagName)
   nota.insertBefore(nuevo, [...nota.children].find((h) => ORDEN.indexOf(h.tagName) > lugar) ?? null)
   return nuevo
@@ -82,7 +82,7 @@ function vigente(compas: Element, etiqueta: string): Element | undefined {
   return undefined
 }
 
-const divisiones = (compas: Element) => Number(vigente(compas, 'divisions')?.textContent ?? 1) || 1
+export const divisiones = (compas: Element) => Number(vigente(compas, 'divisions')?.textContent ?? 1) || 1
 
 /** Cuántas negras dura el compás según su cifra. */
 function negrasPorCompas(compas: Element): number {
@@ -216,7 +216,7 @@ function alteracionPrevia(n: Element, paso: string, octava: number): number {
 const DIBUJO: Record<number, string> = { [-2]: 'flat-flat', [-1]: 'flat', 0: 'natural', 1: 'sharp', 2: 'double-sharp' }
 
 /** Dibuja los sostenidos, bemoles y becuadros que hacen falta en un compás. Saca los que sobran solo en las líneas que se tocaron: otros pueden ser recordatorios del original. */
-function acordarAlteraciones(compas: Element, tocadas: string[] = []): void {
+export function acordarAlteraciones(compas: Element, tocadas: string[] = []): void {
   for (const { nota } of enElTiempo(compas).notas) {
     const altura = hijo(nota, 'pitch')
     if (!altura) continue

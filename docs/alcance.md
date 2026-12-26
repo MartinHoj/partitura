@@ -34,6 +34,11 @@ Cada función tiene su [plan](planes/README.md).
 10. **Sugerir el tono** (hecho): se marca el registro una vez, y cada obra dice qué notas quedan afuera y en qué tono entraría mejor.
 11. **Afinación** (hecho): un afinador para cualquier obra, y un resumen de los compases para repasar después de grabarse. Falta probarlo en la tablet con una voz real.
 
+## Tanda 4
+
+1. **Nombres de las voces** (hecho): Soprano, Tenor 1 o Bajo 2 en lugar de “Voz 1”. Los lee de la partitura o los deduce, y se pueden corregir. Falta probarlo con más partituras de coro reales.
+2. **Partichella** (hecho): la partitura de una sola voz, para guardarla como otra obra, corregirla o imprimirla. Falta imprimir en papel desde la tablet.
+
 ## Fuera de alcance
 
 - Editor completo de partituras: MuseScore ya lo resuelve gratis.

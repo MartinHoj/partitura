@@ -111,15 +111,15 @@ const nombrar = (e: ReturnType<typeof buscarEntrada>) => e && [e.nota.altura, e.
 
 it('busca con qué nota entra una parte desde un compás', () => {
   const original = leerComoSuena(coro, { semitonos: 0 })
-  expect(nombrar(buscarEntrada(original, 'P1', 'c1'))).toEqual([69, 'La', 'Fa Do Fa La'])
-  expect(nombrar(buscarEntrada(original, 'P1', 'c1', true))).toEqual([65, 'Fa', 'Fa Do Fa La'])
+  expect(nombrar(buscarEntrada(original, { id: 'P1' }, 'c1'))).toEqual([69, 'La', 'Fa Do Fa La'])
+  expect(nombrar(buscarEntrada(original, { id: 'P1', abajo: true }, 'c1'))).toEqual([65, 'Fa', 'Fa Do Fa La'])
   // La que viene ligada no es una entrada.
-  expect(nombrar(buscarEntrada(original, 'P1', 'c4'))).toEqual([71, 'Si', 'Sol Si'])
-  expect(nombrar(buscarEntrada(original, 'P2', 'c3'))).toEqual([57, 'La', 'La Do'])
+  expect(nombrar(buscarEntrada(original, { id: 'P1' }, 'c4'))).toEqual([71, 'Si', 'Sol Si'])
+  expect(nombrar(buscarEntrada(original, { id: 'P2' }, 'c3'))).toEqual([57, 'La', 'La Do'])
 })
 
 it('da la nota en el tono elegido, con la parte movida y sin lo oculto', () => {
-  const entrada = (lectura: Parameters<typeof leerComoSuena>[1], compas = 'c1') => nombrar(buscarEntrada(leerComoSuena(coro, lectura), 'P1', compas))
+  const entrada = (lectura: Parameters<typeof leerComoSuena>[1], compas = 'c1') => nombrar(buscarEntrada(leerComoSuena(coro, lectura), { id: 'P1' }, compas))
   expect(entrada({ semitonos: -1 })?.slice(0, 2)).toEqual([68, 'Sol♯'])
   expect(entrada({ semitonos: 2, partes: { P1: { semitonos: 12, oculta: false } } })?.slice(0, 2)).toEqual([83, 'Si'])
   expect(entrada({ semitonos: 0, partes: { P1: { semitonos: 0, oculta: true } } })?.[0]).toBe(69)
@@ -128,5 +128,5 @@ it('da la nota en el tono elegido, con la parte movida y sin lo oculto', () => {
 
 it('avisa si la parte ya no entra', () => {
   const m = leerMusica(partitura([DIV + nota('C', 4, 4), '<note><rest/><duration>4</duration></note>']))
-  expect(buscarEntrada(m, 'P1', 'c2')).toBe(undefined)
+  expect(buscarEntrada(m, { id: 'P1' }, 'c2')).toBe(undefined)
 })

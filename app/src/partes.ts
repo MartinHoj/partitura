@@ -1,7 +1,16 @@
 import type { AjusteDeParte } from './datos'
+import { abreviar, juntarNombres, leerCoro, numerar, reconocer, type Cuerda, type Escrita, type Voz } from './voces'
 
 /** Una línea o instrumento de la partitura digital. */
-export interface Parte { id: string; nombre: string; pentagramas: number }
+export interface Parte {
+  id: string
+  nombre: string
+  pentagramas: number
+  /** Las voces del coro que canta. Ninguna si es un instrumento. */
+  voces: Voz[]
+  /** Cómo se llama en el dibujo, y en los renglones que siguen, si no es como dice el archivo. */
+  rotulo?: { nombre: string; corto: string }
+}
 
 export type Ajustes = Record<string, AjusteDeParte>
 
@@ -12,29 +21,56 @@ const LISTADA = /<score-part\s[^>]*?id=(["'])(.*?)\1[^>]*>([\s\S]*?)<\/score-par
 const ENTIDADES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 const legible = (s: string) => s.replace(/&(amp|lt|gt|quot|apos);/g, (_, e: string) => ENTIDADES[e]!).replace(/\s+/g, ' ').trim()
 
+let ultimas: { musicxml: string; partes: Parte[] } | undefined
+
 export function leerPartes(musicxml: string): Parte[] {
-  const pentagramas = new Map<string, number>()
-  for (const [, , , id, musica] of musicxml.matchAll(PARTE)) {
-    for (const [, n] of musica!.matchAll(/<staves>\s*(\d+)/g)) pentagramas.set(id!, Math.max(pentagramas.get(id!) ?? 1, Number(n)))
-  }
+  if (ultimas?.musicxml !== musicxml) ultimas = { musicxml, partes: mirarPartes(musicxml) }
+  return ultimas.partes
+}
+
+function mirarPartes(musicxml: string): Parte[] {
+  const musicas = new Map([...musicxml.matchAll(PARTE)].map(([, , , id, musica]) => [id!, musica!]))
+  const escritas = [...musicxml.matchAll(LISTADA)].map(([, , id, datos]) => {
+    const musica = musicas.get(id!) ?? ''
+    return {
+      id: id!,
+      leido: legible(/<part-name[^>]*>([^<]*)/.exec(datos!)?.[1] ?? ''),
+      corto: legible(/<part-abbreviation[^>]*>([^<]*)/.exec(datos!)?.[1] ?? ''),
+      pentagramas: Math.max(1, ...[...musica.matchAll(/<staves>\s*(\d+)/g)].map(([, n]) => Number(n))),
+      musica,
+    }
+  })
+  const coro = leerCoro(escritas)
   const nombres: string[] = []
-  return [...musicxml.matchAll(LISTADA)].map(([, , id, datos], i) => {
-    const leido = legible(/<part-name[^>]*>([^<]*)/.exec(datos!)?.[1] ?? '') || `Parte ${i + 1}`
-    const nombre = leido === 'Voice' ? 'Voz' : leido // Así las llama el conversor.
+  return escritas.map(({ id, leido, corto, pentagramas }, i) => {
+    const voces = coro.filter((v) => v.parte === id)
+    const nombre = voces.length ? juntarNombres(voces.map((v) => v.nombre)) : leido || `Parte ${i + 1}`
     nombres.push(nombre)
     const repetida = nombres.filter((n) => n === nombre).length
-    return { id: id!, nombre: repetida > 1 ? `${nombre} ${repetida}` : nombre, pentagramas: pentagramas.get(id!) ?? 1 }
+    const parte: Parte = { id, nombre: repetida > 1 ? `${nombre} ${repetida}` : nombre, pentagramas, voces }
+    // Un nombre propio de la partitura, como “Tenor I”, se dibuja como está.
+    const deducida = voces.some((v) => v.deducida || !v.cuerda)
+    if (voces.length && (deducida || leido === nombre)) {
+      parte.rotulo = pentagramas > 1 ? { nombre: 'Coro', corto: '' } : { nombre: voces.map((v) => v.nombre).join('\n'), corto: (!deducida && corto) || voces.map(abreviar).join('\n') }
+    }
+    return parte
   })
 }
 
-/** La parte que seguramente canta: la que tiene letra o nombre de voz. `antes` es la que eligió en otra obra. */
-export function proponerParte(musicxml: string, partes: Parte[], antes?: string): Parte | undefined {
+/** Todo lo que puede ser “mi parte”: cada voz del coro por separado, y las demás partes enteras. */
+export const vocesDe = (partes: Parte[]): Voz[] => partes.flatMap((p) => (p.voces.length ? p.voces : [{ parte: p.id, nombre: p.nombre }]))
+
+/** La voz que seguramente canta: la que tiene letra o nombre de voz. `antes` es la que eligió en otra obra. */
+export function proponerVoz(musicxml: string, voces: Voz[], antes?: string): Voz | undefined {
   const conLetra = new Set([...musicxml.matchAll(PARTE)].filter(([, , , , musica]) => musica!.includes('<lyric')).map(([, , , id]) => id))
-  return partes.find((p) => p.nombre === antes)
-    ?? partes.find((p) => conLetra.has(p.id) && esCantada(p.nombre))
-    ?? partes.find((p) => conLetra.has(p.id))
-    ?? partes.find((p) => esCantada(p.nombre))
-    ?? partes[0]
+  const cuerda = antes && reconocer(antes)?.[0]?.cuerda
+  const esCantada = (v: Voz) => !!v.cuerda || CANTADA.test(v.nombre)
+  return voces.find((v) => v.nombre === antes)
+    ?? voces.find((v) => v.cuerda && v.cuerda === cuerda)
+    ?? voces.find((v) => conLetra.has(v.parte) && esCantada(v))
+    ?? voces.find((v) => conLetra.has(v.parte))
+    ?? voces.find(esCantada)
+    ?? voces[0]
 }
 
 /** Si en la parte hay notas juntas, como soprano y contralto en un mismo pentagrama. */
@@ -43,8 +79,7 @@ export function tieneDosVoces(musicxml: string, id: string): boolean {
   return musica.includes('<chord') || new Set([...musica.matchAll(/<voice>\s*(\w+)/g)].map(([, v]) => v)).size > 1
 }
 
-const VOCES = /vo[zc]|sopran|contralt|\balto|tenor|bar[ií]t|\bbajo|\bbass\b|coro|choir|canto|cant|solista/i
-export const esCantada = (nombre: string) => VOCES.test(nombre)
+const CANTADA = /vo[zc]|coro|choir|canto|cant|solista/i
 
 const visibles = (partes: Parte[], ajustes: Ajustes) => {
   const quedan = partes.filter((p) => !ajustes[p.id]?.oculta)
@@ -117,19 +152,121 @@ function saltear(musica: string, ocultos: Ocultos, avisar: boolean): string {
   })
 }
 
-/** Arma la partitura como se quiere ver: con las partes y los compases elegidos, y cada parte en su altura. No toca lo guardado. */
-export function verComo(musicxml: string, semitonos: number, ajustes: Ajustes = {}, ocultos: Ocultos = []): string {
+const escapar = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
+
+/** Escribe el nombre de una parte en la lista de partes. */
+function rotular(listada: string, rotulo: Parte['rotulo']): string {
+  if (!rotulo) return listada
+  const nombre = `<part-name>${escapar(rotulo.nombre)}</part-name>${rotulo.corto && `<part-abbreviation>${escapar(rotulo.corto)}</part-abbreviation>`}`
+  const limpia = listada.replace(/\s*<(part-name-display|part-abbreviation|part-abbreviation-display)(?=[\s/>])[^>]*(?:\/>|>[\s\S]*?<\/\1>)/g, '')
+  const conNombre = limpia.replace(/<part-name(?:\s[^>]*)?(?:\/>|>[\s\S]*?<\/part-name>)/, () => nombre)
+  return conNombre === limpia ? limpia.replace(/>/, () => `>${nombre}`) : conNombre
+}
+
+/** El dato que lleva, en el archivo, una partitura sacada de otra con una sola voz. */
+export const ES_PARTICHELLA = 'partichella'
+const esPartichella = (musicxml: string) => musicxml.includes(`name="${ES_PARTICHELLA}"`)
+
+/** Compases seguidos en los que no canta, contados desde 1. Un cambio o una indicación empieza otro tramo. */
+function buscarSilencios(musica: string): Ocultos {
+  const tramos: Ocultos = []
+  let seguido = false
+  for (const [todo, numero, contenido = ''] of musica.matchAll(COMPAS)) {
+    const notas = contenido.match(/<note[\s>][\s\S]*?<\/note>/g) ?? []
+    const calla = notas.length > 0 && notas.every((n) => n.includes('<rest')) && !/<(?:harmony|barline|fermata)[\s/>]/.test(contenido) && !/^[^>]*implicit="yes"/.test(todo)
+    const ultimo = tramos.at(-1)
+    if (calla && seguido && ultimo && !/<(?:attributes|direction|sound)[\s/>]/.test(contenido)) ultimo[1] = Number(numero)
+    else if (calla) tramos.push([Number(numero), Number(numero)])
+    seguido = calla
+  }
+  return tramos.filter(([a, b]) => b > a)
+}
+
+/** En una partichella, los silencios largos se dibujan como un solo compás con su número encima. */
+function juntarSilencios(musica: string): string {
+  const tramos = buscarSilencios(musica)
+  return musica.replace(COMPAS, (todo, numero: string, contenido = '') => {
+    const tramo = tramos.find(([a]) => a === Number(numero))
+    if (!tramo) return todo
+    const cuantos = `<measure-style><multiple-rest>${tramo[1] - tramo[0] + 1}</multiple-rest></measure-style>`
+    const nuevo = contenido.includes('</attributes>') ? contenido.replace('</attributes>', `${cuantos}</attributes>`) : `<attributes>${cuantos}</attributes>${contenido}`
+    return `${todo.slice(0, todo.indexOf('>') + 1)}${nuevo}</measure>`
+  })
+}
+
+/** Los tramos que se dibujan como un solo compás. Ninguno, si no es una partichella. */
+export function silenciosJuntos(musicxml: string, ocultos: Ocultos = []): Ocultos {
+  if (!esPartichella(musicxml)) return []
+  const musica = [...musicxml.matchAll(PARTE)][0]?.[4] ?? ''
+  return buscarSilencios(ocultos.length ? saltear(musica, ocultos, true) : musica)
+}
+
+/** El compás donde está dibujado otro: el mismo, o el primero de su tramo de silencio. */
+export function compasDibujado(compas: string, silencios: Ocultos): string {
+  const n = Number(compas.slice(1))
+  return `c${silencios.find(([a, b]) => n >= a && n <= b)?.[0] ?? n}`
+}
+
+/** El último compás que muestra lo que se tocó: en un silencio largo, donde termina. */
+export function hastaDonde(compas: string, silencios: Ocultos): number {
+  const n = Number(compas.slice(1))
+  return silencios.find(([a, b]) => n >= a && n <= b)?.[1] ?? n
+}
+
+/** Cambia el nombre de algunas partes en el archivo. */
+export const nombrarPartes = (musicxml: string, nombres: Map<string, string>): string =>
+  musicxml.replace(LISTADA, (todo, _c, id: string) => (nombres.has(id) ? rotular(todo, { nombre: nombres.get(id)!, corto: '' }) : todo))
+
+/** Los nombres de todas las voces quedan escritos: así, cambiar una no cambia lo que se deduce de las otras. */
+function escribirVoces(musicxml: string, voces: Voz[], quienes: (Partial<Escrita> | undefined)[]): string {
+  const nombres = numerar(quienes.filter((q): q is Escrita => !!q?.cuerda))
+  const porParte = new Map<string, string[]>()
+  voces.forEach((v, i) => quienes[i]?.cuerda && porParte.set(v.parte, [...(porParte.get(v.parte) ?? []), nombres.shift()!]))
+  return nombrarPartes(musicxml, new Map([...porParte].map(([id, suyos]) => [id, juntarNombres(suyos)])))
+}
+
+const escritasDe = (voces: Voz[]) => voces.map(({ cuerda, nombre }): Partial<Escrita> => ({ cuerda, numero: Number(nombre.split(' ')[1]) || undefined }))
+
+/** Dice qué canta una de las voces de `vocesDe`. Si el número ya era de otra igual, se lo cambian. */
+export function decirVoz(musicxml: string, cual: number, cuerda: Cuerda, numero?: number): string {
+  const voces = vocesDe(leerPartes(musicxml))
+  const quienes = escritasDe(voces)
+  const esta = quienes[cual]!
+  if (esta.cuerda === cuerda) {
+    const otra = quienes.find((q) => q !== esta && q.cuerda === cuerda && q.numero === numero)
+    if (otra) otra.numero = esta.numero
+    esta.numero = numero
+  } else {
+    const deAntes = esta.cuerda
+    esta.cuerda = cuerda
+    for (const q of quienes) if (q.cuerda === cuerda || q.cuerda === deAntes) q.numero = undefined
+    esta.numero = numero
+  }
+  return escribirVoces(musicxml, voces, quienes)
+}
+
+/** Le pone otro nombre a una parte entera, como “Solista” o “Piano”. */
+export function llamarParte(musicxml: string, id: string, nombre: string): string {
+  const voces = vocesDe(leerPartes(musicxml))
+  const quienes = escritasDe(voces).map((q, i) => (voces[i]!.parte === id ? undefined : q))
+  return nombrarPartes(escribirVoces(musicxml, voces, quienes), new Map([[id, nombre]]))
+}
+
+/** Arma la partitura como se quiere ver: con las partes y los compases elegidos, y cada parte en su altura. No toca lo guardado. `todos`: con cada compás de silencio aparte, para corregirlos. */
+export function verComo(musicxml: string, semitonos: number, ajustes: Ajustes = {}, ocultos: Ocultos = [], todos = false): string {
   const partes = leerPartes(musicxml)
   const seVen = new Set(visibles(partes, ajustes).map((p) => p.id))
   const claves = new Map<string, number>()
+  const juntar = !todos && esPartichella(musicxml)
   let primera = true
   return musicxml
-    .replace(LISTADA, (todo, _c, id: string) => (seVen.has(id) || !partes.length ? todo : ''))
+    .replace(LISTADA, (todo, _c, id: string) => (seVen.has(id) ? rotular(todo, partes.find((p) => p.id === id)!.rotulo) : ''))
     .replace(PARTE, (todo, apertura: string, _c, id: string, musica: string) => {
       if (partes.length && !seVen.has(id)) return ''
       const propios = semitonos + (ajustes[id]?.semitonos ?? 0)
       const movida = propios || semitonos ? transponer(musica, propios, semitonos, claves, id) : musica
-      const nueva = ocultos.length ? saltear(movida, ocultos, primera) : movida
+      const salteada = ocultos.length ? saltear(movida, ocultos, primera) : movida
+      const nueva = juntar ? juntarSilencios(salteada) : salteada
       primera = false
       return nueva === musica ? todo : `${apertura}${nueva}</part>`
     })

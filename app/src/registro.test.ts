@@ -54,7 +54,7 @@ it('sin notas no hay qué decir', () => {
   expect(sugerir([], TENOR, 0, iguales)).toBeUndefined()
 })
 
-const sonido = (altura: number, inicio: number, parte = 'P1', duracion = 1, escrita = `${altura}-${inicio}`): Sonido => ({ parte, altura, nombre: '', inicio, duracion, notas: [escrita] })
+const sonido = (altura: number, inicio: number, parte = 'P1', duracion = 1, escrita = `${altura}-${inicio}`): Sonido => ({ parte, pentagrama: 1, altura, nombre: '', inicio, duracion, notas: [escrita] })
 const musica = (sonidos: Sonido[], compases: string[]): Musica => ({
   sonidos, pulsos: [], pulso: 60, duracion: compases.length * 4,
   recorrido: compases.map((compas, i) => ({ compas, inicio: i * 4, duracion: 4, golpe: 1, golpes: 4, faltan: 0 })),

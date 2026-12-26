@@ -88,7 +88,7 @@ p { margin: 0; }
 .biblioteca > * { max-width: 760px; margin-inline: auto; }
 .biblioteca > ul[role='alert'] { padding: 0 0 10px; list-style: none; overflow-wrap: anywhere; }
 .vacia { display: grid; justify-items: center; gap: 12px; padding: 18vh 16px 0; text-align: center; }
-input[type='search'], form input:not([type='file']), .datosDeLista input {
+input[type='search'], form input:not([type='file']), .datosDeLista input, .nombres input {
   display: block; width: 100%; min-height: 44px; padding: 0 12px; font: inherit; color: inherit;
   background: var(--control); border: 1px solid var(--borde); border-radius: 8px;
 }
@@ -119,6 +119,7 @@ input[type='search'], form input:not([type='file']), .datosDeLista input {
 @keyframes llega { 0%, 60% { color: #fff; background: var(--principal); box-shadow: 0 0 0 6px var(--principal); } }
 
 dialog { width: min(440px, calc(100vw - 32px)); padding: 18px; border: 0; border-radius: 12px; color: inherit; background: var(--ventana); }
+dialog.ancho { width: min(480px, calc(100vw - 32px)); }
 dialog:focus { outline: none; }
 dialog::backdrop { background: var(--velo); }
 .espera { inset: auto 0 24px; align-items: center; gap: 10px; width: fit-content; max-width: calc(100vw - 32px); margin: 0 auto; padding: 12px 16px; border: 0; border-radius: 12px; color: #fff; background: var(--principal); }
@@ -221,6 +222,11 @@ main { position: relative; flex: 1; min-height: 0; overflow: hidden; color: var(
 .dada output { font-size: 22px; font-weight: 600; }
 .notas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .notas button { min-height: 52px; font-size: 18px; }
+.filas { display: grid; gap: 6px; max-height: 52vh; overflow-y: auto; }
+.nombres .filas .fila { flex-wrap: nowrap; }
+.nombres .filas span { flex: 1; min-width: 0; }
+.nombres input { width: 150px; font-size: 16px; }
+.nombres select { max-width: 170px; }
 .tilde { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .tilde input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--principal); }
 

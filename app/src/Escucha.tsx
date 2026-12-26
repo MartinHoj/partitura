@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } f
 import type { Cuenta, Lectura, Sonido } from './datos'
 import type { Eleccion } from './Lector'
 import { leerComoSuena, type Pasada } from './musica'
-import { compasALaVista, leerPartes } from './partes'
+import { compasALaVista, hastaDonde, leerPartes, silenciosJuntos } from './partes'
 import { Reproductor, ubicarTramo } from './reproductor'
 
 const CUENTAS: [Cuenta, string][] = [['no', 'No'], ['primera', 'Al empezar'], ['todas', 'En cada vuelta']]
@@ -109,8 +109,9 @@ export function Escucha({ musicxml, lectura, mando, alLeer, alPasar, eligiendo, 
   function elegir(c: string) {
     if (!eligiendo?.primero) return alElegir({ primero: c })
     alElegir(undefined)
-    const [a, b] = [eligiendo.primero, c].map((x) => Number(x.slice(1))) as [number, number]
-    const nuevo: [number, number] = [Math.min(a, b), Math.max(a, b)]
+    const dos = [eligiendo.primero, c]
+    const juntos = silenciosJuntos(musicxml, ocultos)
+    const nuevo: [number, number] = [Math.min(...dos.map((x) => Number(x.slice(1)))), Math.max(...dos.map((x) => hastaDonde(x, juntos)))]
     if (!ubicarTramo(musica.recorrido, nuevo)) return setAviso('Esos compases no suenan seguidos. Elegí otros.')
     cambiar({ tramo: nuevo })
     const r = reproductor.current!

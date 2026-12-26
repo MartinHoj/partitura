@@ -29,6 +29,8 @@ Nació para un cantante de coro que leía sus partituras en un lector de PDF com
 - **Te graba** mientras cantás con el acompañamiento, para escucharte después. Las grabaciones quedan en la tablet.
 - **Dice si estás afinado**, con un afinador mientras cantás o con los compases para repasar después de grabarte.
 - **Arma listas** para ensayos y conciertos, y pasa de una obra a la siguiente sin volver a la biblioteca.
+- **Reconoce las voces del coro**: dice Soprano, Tenor 1 o Bajo 2, y se puede corregir.
+- **Saca la partichella**, la partitura de una sola voz, para guardarla, corregirla o imprimirla.
 - **Exporta a PDF** la partitura con tus anotaciones, o transpuesta y limpia, para imprimirla o mandarla.
 - **Comparte** una obra o una lista completa con otra persona que use Partitura, en un archivo y sin cuentas.
 - **Guarda copias** en un archivo o en línea, entre dispositivos.

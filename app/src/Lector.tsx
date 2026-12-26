@@ -22,9 +22,11 @@ import { LectorDigital } from './LectorDigital'
 import { LectorPdf } from './LectorPdf'
 import { Afinador } from './Afinador'
 import { useCantadas } from './ComoTeQueda'
+import { NombresDeVoces } from './NombresDeVoces'
 import { PanelDePartes } from './PanelDePartes'
-import { compasALaVista, ocultar } from './partes'
+import { compasALaVista, hastaDonde, ocultar, silenciosJuntos } from './partes'
 import { guardarRegistro, leerRegistro, notasAfuera } from './registro'
+import { SacarPartichella } from './SacarPartichella'
 import { SIMBOLOS, type Simbolo } from './simbolos'
 import type { Entrada, Recorrido } from './recorrido'
 import { medir } from './useMedidas'
@@ -62,6 +64,9 @@ interface PropsLector {
   recorrido?: Recorrido
   entrada?: Entrada
   alPasar?: (obra: string, entrada: Entrada) => void
+  /** Se abre para corregirla: es una partichella recién sacada. */
+  paraCorregir?: boolean
+  alAbrir: (obra: string, corregir: boolean) => void
 }
 
 export function Lector({ id, ...props }: PropsLector) {
@@ -127,7 +132,7 @@ interface PropsAtril extends Omit<PropsLector, 'id'> {
   setMarcas: (cambio: (m: Marca[]) => Marca[]) => void
 }
 
-function Atril({ obra, setObra, marcas, setMarcas, alVolver, recorrido, entrada, alPasar }: PropsAtril) {
+function Atril({ obra, setObra, marcas, setMarcas, alVolver, recorrido, entrada, alPasar, paraCorregir = false, alAbrir }: PropsAtril) {
   const [lectura, setLectura] = useState<Lectura>(() => (entrada ? { ...obra.lectura, paginaPdf: 1, compas: '' } : obra.lectura))
   const [enElFinal, setEnElFinal] = useState(entrada === 'final')
   const [contenido, setContenido] = useState<{ version: Version; datos: Contenido }>()
@@ -137,7 +142,8 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver, recorrido, entrada,
   const [eligiendo, setEligiendo] = useState(false)
   const [escribiendo, setEscribiendo] = useState<Trazo | Marca>()
   const [verPartes, setVerPartes] = useState(false)
-  const [corrigiendo, setCorrigiendo] = useState(false)
+  const [corrigiendo, setCorrigiendo] = useState(paraCorregir)
+  const [cuadro, setCuadro] = useState<'nombres' | 'partichella'>()
   const [escuchando, setEscuchando] = useState(false)
   const [sonando, setSonando] = useState<string>()
   const mando = useRef<Mando>(null)
@@ -264,12 +270,20 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver, recorrido, entrada,
 
   function elegirOculto(compas: string) {
     if (!ocultando?.primero) return setOcultando({ primero: compas })
-    const [a, b] = [ocultando.primero, compas].map((c) => Number(c.slice(1))) as [number, number]
-    const ocultos = ocultar(lectura.ocultos, a, b)
+    const juntos = silenciosJuntos(digital!, lectura.ocultos)
+    const dos = [ocultando.primero, compas]
+    const ocultos = ocultar(lectura.ocultos, Math.min(...dos.map((c) => Number(c.slice(1)))), Math.max(...dos.map((c) => hastaDonde(c, juntos))))
     setOcultando(undefined)
     if (ocultos.length === 1 && ocultos[0]![0] === 1 && ocultos[0]![1] >= contarCompases(digital!)) return setError('Tiene que quedar algún compás a la vista.')
     setError(undefined)
     alLeer({ ocultos })
+  }
+
+  function nombrarVoces(nuevo: string | undefined) {
+    setCuadro(undefined)
+    if (!nuevo) return
+    setContenido({ version: 'digital', datos: nuevo })
+    datos.guardarCorreccion(obra.id, nuevo).catch(() => setError('No se pudieron guardar los nombres. Revisá si queda espacio en la tablet.'))
   }
 
   /** Se está grabando o escuchando algo: lo demás espera. */
@@ -385,7 +399,7 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver, recorrido, entrada,
         )}
         {eligiendo && <Simbolos elegido={simbolo} alElegir={(s) => { setSimbolo(s); setEligiendo(false) }} />}
         {!corrigiendo && !ocultando && !conSonido && herramienta === 'leer' && verPartes && digital && (
-          <PanelDePartes musicxml={digital} lectura={lectura} alLeer={alLeer} alOcultarCompases={() => { setVerPartes(false); setOcultando({}) }} cantadas={cantadas} registro={registro} alMarcar={(r) => { guardarRegistro(r); setRegistro(r) }} />
+          <PanelDePartes musicxml={digital} lectura={lectura} alLeer={alLeer} alOcultarCompases={() => { setVerPartes(false); setOcultando({}) }} alNombrar={() => setCuadro('nombres')} alSacarPartichella={() => setCuadro('partichella')} cantadas={cantadas} registro={registro} alMarcar={(r) => { guardarRegistro(r); setRegistro(r) }} />
         )}
       </header>
       <AvisoDeConversion obra={obra} alVer={() => alLeer({ version: 'digital' })} alReintentar={() => setPidiendo(true)} />
@@ -400,6 +414,10 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver, recorrido, entrada,
           alOir={(grabacion) => setGrabarse({ paso: 'oye', compas: grabarse.compas, grabacion })}
           alCerrar={() => setGrabarse((g) => (g?.paso === 'lista' ? undefined : g))}
         />
+      )}
+      {cuadro === 'nombres' && digital && <NombresDeVoces musicxml={digital} alCerrar={nombrarVoces} />}
+      {cuadro === 'partichella' && digital && (
+        <SacarPartichella obra={obra} musicxml={digital} lectura={lectura} marcas={marcas} dudosos={dudosos.length} alAbrir={alAbrir} alCerrar={() => setCuadro(undefined)} />
       )}
       {pidiendo && <PedidoDeConversion obra={obra} alCerrar={() => setPidiendo(false)} />}
       {error && <p role="alert">{error}</p>}

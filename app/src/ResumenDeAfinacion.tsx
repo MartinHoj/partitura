@@ -5,9 +5,9 @@ import { describir, peores, type Resumen } from './comparar'
 import { ElegirParte } from './DarLaNota'
 import * as datos from './datos'
 import type { Grabacion, Lectura } from './datos'
-import { miParteDe } from './miParte'
+import { conVoz, miParteDe, miVozEn } from './miParte'
 import type { Musica } from './musica'
-import { leerPartes } from './partes'
+import { leerPartes, vocesDe } from './partes'
 
 /** Una tendencia menor que esta no se nota. */
 const SE_NOTA = 0.15
@@ -36,21 +36,21 @@ interface Props {
 
 /** Qué compases conviene repasar, según lo que se grabó. */
 export function ResumenDeAfinacion({ musicxml, musica, grabacion, lectura, alLeer, alPintar, alIr, alPracticar, hidden }: Props) {
-  const lista = useMemo(() => leerPartes(musicxml), [musicxml])
+  const partes = useMemo(() => leerPartes(musicxml), [musicxml])
   const miParte = miParteDe(lectura)
-  const id = lista.length === 1 ? lista[0]!.id : lista.find((p) => p.id === miParte.id)?.id
+  const voz = miVozEn(partes, miParte)
   const [resumen, setResumen] = useState<Resumen>()
   const aRepasar = resumen ? peores(resumen.compases) : []
   const [avance, setAvance] = useState(0)
   const [error, setError] = useState(false)
-  const [eligiendo, setEligiendo] = useState(!id)
+  const [eligiendo, setEligiendo] = useState(!voz)
 
   useEffect(() => {
-    if (!id) return
+    if (!voz) return
     const corte = new AbortController()
     setResumen(undefined)
     setError(false)
-    analizarVoz(grabacion, musica, { ...miParte, id }, (n) => datos.leerTrozo(grabacion.id, n), setAvance, corte.signal).then(
+    analizarVoz(grabacion, musica, conVoz(miParte, voz), (n) => datos.leerTrozo(grabacion.id, n), setAvance, corte.signal).then(
       (r) => {
         if (corte.signal.aborted) return
         setResumen(r)
@@ -62,12 +62,12 @@ export function ResumenDeAfinacion({ musicxml, musica, grabacion, lectura, alLee
       corte.abort()
       alPintar(undefined)
     }
-  }, [id, lectura.miParte, grabacion.ajuste, musica])
+  }, [voz, lectura.miParte, grabacion.ajuste, musica])
 
   return (
     <div className="globo resumen" hidden={hidden}>
-      {!id && <p>Elegí cuál es tu parte para comparar lo que cantaste.</p>}
-      {id && !resumen && !error && <Trabajando>Comparando con la partitura… {Math.round(avance * 100)} %</Trabajando>}
+      {!voz && <p>Elegí cuál es tu parte para comparar lo que cantaste.</p>}
+      {voz && !resumen && !error && <Trabajando>Comparando con la partitura… {Math.round(avance * 100)} %</Trabajando>}
       {error && <p role="alert">No se pudo leer la grabación.</p>}
       {resumen && <p role="status">{resumir(resumen)}</p>}
       {resumen && resumen.oidas > 0 && !resumen.noSeParece && grabacion.porDonde !== 'cable' && grabacion.porDonde !== 'bluetooth' && <p className="consejo">Sin auriculares, el micrófono también oye la música: el resultado puede no ser el de tu voz.</p>}
@@ -82,7 +82,7 @@ export function ResumenDeAfinacion({ musicxml, musica, grabacion, lectura, alLee
         </ul>
       )}
       {resumen && resumen.compases.length > aRepasar.length && <p>Hay {resumen.compases.length - aRepasar.length} más, con las notas pintadas en la partitura.</p>}
-      {lista.length > 1 && <div className="fila"><button onClick={() => setEligiendo(true)}>Mi parte{id && `: ${lista.find((p) => p.id === id)!.nombre}`}</button></div>}
+      {vocesDe(partes).length > 1 && <div className="fila"><button onClick={() => setEligiendo(true)}>Mi parte{voz && `: ${voz.nombre}`}</button></div>}
       {eligiendo && <ElegirParte musicxml={musicxml} miParte={miParte} accion="Listo" alCerrar={(m) => { setEligiendo(false); if (m) alLeer({ miParte: m }) }} />}
     </div>
   )

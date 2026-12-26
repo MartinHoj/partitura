@@ -5,7 +5,7 @@ import { DarLaNota } from './DarLaNota'
 import { Hoja, type Anotar } from './Hoja'
 import { abrir, buscarPagina, dibujar } from './motor'
 import { elegirCorte, type Renglon } from './mitades'
-import { leerPartes, pentagramasVisibles } from './partes'
+import { compasDibujado, leerPartes, pentagramasVisibles, silenciosJuntos } from './partes'
 import { ladoTocado, vistaDe, type PropsVista } from './vista'
 import { useMedidas } from './useMedidas'
 import { usePedal } from './usePedal'
@@ -49,7 +49,7 @@ function Pagina({ svg, numeros, alUbicar, anotar, pintadas }: PropsPagina) {
   return <Hoja {...anotar} cajas={cajas}><div ref={musica} className="musica" /></Hoja>
 }
 
-export function LectorDigital({ musicxml, dudosos, senalado, tramo, alTocarCompas, eligiendo, lectura, alLeer, alFallar, alCronometrar, enElFinal, alPasarse, conNota, media, pintadas, ...anotar }: Props) {
+export function LectorDigital({ musicxml, dudosos, alTocarCompas, eligiendo, lectura, alLeer, alFallar, alCronometrar, enElFinal, alPasarse, conNota, media, pintadas, ...anotar }: Props) {
   const [zona, medidas] = useMedidas<HTMLElement>()
   const [posicion, setPosicion] = useState<{ pagina: number; paginas: number; carga: number }>()
   const [hoja, setHoja] = useState<{ pagina: number; svg: string }>()
@@ -62,6 +62,10 @@ export function LectorDigital({ musicxml, dudosos, senalado, tramo, alTocarCompa
   const { tamano, semitonos, partes, ocultos } = lectura
   const todas = useMemo(() => leerPartes(musicxml), [musicxml])
   const numeros = useMemo(() => pentagramasVisibles(todas, partes), [todas, partes])
+  // Un silencio largo de una partichella se dibuja en un solo compás: lo que se señala está ahí.
+  const juntos = useMemo(() => silenciosJuntos(musicxml, ocultos), [musicxml, ocultos])
+  const senalado = anotar.senalado && compasDibujado(anotar.senalado, juntos)
+  const tramo = anotar.tramo?.map((n) => Number(compasDibujado(`c${n}`, juntos).slice(1))) as [number, number] | undefined
   const compas = useRef(lectura.compas)
   const desdeElFinal = useRef(enElFinal)
 
@@ -117,7 +121,7 @@ export function LectorDigital({ musicxml, dudosos, senalado, tramo, alTocarCompa
     desdeElFinal.current = false
     // El compás recordado cambia solo al salir de su página: así, agrandar y achicar vuelve al mismo lugar.
     const primero = nuevas[0]?.compas
-    if (primero && !nuevas.some((c) => c.compas === compas.current)) {
+    if (primero && !nuevas.some((c) => c.compas === compasDibujado(compas.current, juntos))) {
       compas.current = primero
       alLeer({ compas: primero })
     }

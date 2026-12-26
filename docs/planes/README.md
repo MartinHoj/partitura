@@ -15,6 +15,8 @@ Un plan por cada función nueva posible. Las terminadas llevan ✓. Todas entran
 | 9 ✓ | [Compartir con el coro](09-compartir-con-el-coro.md) | Mediano | 1 y 7 |
 | 10 ✓ | [Sugerir el tono](10-sugerir-el-tono.md) | Chico a mediano | 4 |
 | 11 ✓ | [Afinación en vivo](11-afinacion-en-vivo.md) | Grande | 4, 8 y una prueba |
+| 12 ✓ | [Nombres de las voces](12-nombres-de-las-voces.md) | Mediano | 4 |
+| 13 ✓ | [Partichella](13-partichella.md) | Mediano a grande | 7 y 12 |
 
 ## Orden recomendado
 

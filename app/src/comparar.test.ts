@@ -15,7 +15,7 @@ function probar(cantadas: (number | undefined)[], escritas: number[], { tarde = 
   const oidas: Reconocida[] = []
   const oido = new Oido(MUESTREO, (hora, altura) => altura !== undefined && oidas.push({ hora, altura }))
   oido.sumar(sonido, 0)
-  const esperadas = escritas.map((altura, i): SonidoPropio => ({ parte: 'P1', altura, nombre: `n${altura}`, inicio: i * dura, duracion: dura, notas: [`n${i}`], compas: `c${1 + Math.floor(i / 4)}` }))
+  const esperadas = escritas.map((altura, i): SonidoPropio => ({ parte: 'P1', pentagrama: 1, altura, nombre: `n${altura}`, inicio: i * dura, duracion: dura, notas: [`n${i}`], compas: `c${1 + Math.floor(i / 4)}` }))
   return comparar(esperadas, oidas, 1)
 }
 const ESCALA = [60, 62, 64, 65, 67, 69, 71, 72]
@@ -89,7 +89,7 @@ it('toma una nota solo si se sostiene', () => {
 })
 
 it('compara solo lo que sonó mientras se grababa', () => {
-  const sonidos = ESCALA.map((altura, i) => ({ parte: 'P1', altura, nombre: '', inicio: i, duracion: 1, notas: [`n${i}`] }))
+  const sonidos = ESCALA.map((altura, i) => ({ parte: 'P1', pentagrama: 1, altura, nombre: '', inicio: i, duracion: 1, notas: [`n${i}`] }))
   const musica = { sonidos, recorrido: [{ compas: 'c1', inicio: 0, pulsos: 4 }, { compas: 'c2', inicio: 4, pulsos: 4 }], duracion: 8, pulso: 60 }
   const con = (cambio: object, duracion: number) => esperadasEn({ duracion, antes: 1, atraso: 0.2, ajuste: 0, musica: { desde: 0, compas: 'c1', velocidad: 1, pulso: 60, ...cambio } } as Grabacion, musica as never, { id: 'P1' }).map((s) => s.notas[0])
   expect(con({}, 20)).toHaveLength(8)

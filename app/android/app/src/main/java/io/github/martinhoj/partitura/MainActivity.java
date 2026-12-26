@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
         if (savedInstanceState != null) setIntent(new Intent());
         registerPlugin(RecibidosPlugin.class);
         registerPlugin(SonidoPlugin.class);
+        registerPlugin(ImprimirPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         sostenerArranque();

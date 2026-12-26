@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Lectura } from './datos'
-import { miParteDe } from './miParte'
+import { conVoz, miParteDe, miVozEn } from './miParte'
 import { MiRegistro } from './MiRegistro'
 import { leerComoSuena } from './musica'
 import { correrArmadura, leerPartes, leerTonalidad, nombrarTonalidad } from './partes'
@@ -17,10 +17,9 @@ export function useCantadas(musicxml: string | undefined, lectura: Lectura, hace
     if (!musicxml || !hacenFalta) return setCantadas(undefined)
     // Al tocar + o − varias veces seguidas, se calcula una sola vez.
     const reloj = setTimeout(() => {
-      const lista = leerPartes(musicxml)
       const mia = miParteDe(lectura)
-      const id = lista.length === 1 ? lista[0]!.id : lista.find((p) => p.id === mia.id)?.id
-      setCantadas(id ? { notas: notasDe(leerComoSuena(musicxml, lectura), { ...mia, id }), semitonos } : undefined)
+      const voz = miVozEn(leerPartes(musicxml), mia)
+      setCantadas(voz ? { notas: notasDe(leerComoSuena(musicxml, lectura), conVoz(mia, voz)), semitonos } : undefined)
     }, cantadas ? 300 : 60)
     return () => clearTimeout(reloj)
   }, [musicxml, hacenFalta, semitonos, partes, ocultos, miParte])
@@ -55,7 +54,7 @@ interface Props {
 export function ComoTeQueda({ musicxml, lectura, alLeer, cantadas, registro, alMarcar }: Props) {
   const [marcando, setMarcando] = useState(false)
   const tonalidad = useMemo(() => leerTonalidad(musicxml), [musicxml])
-  const sinParte = useMemo(() => leerPartes(musicxml).length > 1, [musicxml]) && !miParteDe(lectura).id
+  const sinParte = !miVozEn(leerPartes(musicxml), miParteDe(lectura))
   const alteraciones = (tono: number) => Math.abs(tonalidad.quintas + correrArmadura(tonalidad.quintas, tono))
   const s = useMemo(
     () => registro && cantadas && sugerir(cantadas.notas, registro, cantadas.semitonos, (mover) => alteraciones(cantadas.semitonos + mover)),
