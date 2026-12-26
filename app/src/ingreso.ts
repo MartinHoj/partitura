@@ -1,10 +1,11 @@
 import type { SocialLoginPlugin } from '@capgo/capacitor-social-login'
+import type { PorConvertir } from './ingresoWeb'
 
 /**
  * Identificador de Partitura en Google, del tipo "aplicación web". Es público.
  * La lista de cuentas autorizadas está en el servidor.
  */
-const CLIENTE: string =
+export const CLIENTE: string =
   import.meta.env.VITE_GOOGLE_CLIENTE ?? '1043796037756-vuur3790diqu74vvpe3ntb5nqm5ve00v.apps.googleusercontent.com'
 
 export const hayIngreso = CLIENTE !== ''
@@ -20,8 +21,11 @@ async function preparar(): Promise<SocialLoginPlugin> {
 /**
  * Pide a Google una credencial para el servidor. Dura una hora y no se guarda.
  * Si la persona ya había ingresado, Android la da sin preguntar.
+ * En la web puede salir de la página: `convertir` es lo que sigue al volver.
  */
-export async function pedirCredencial(): Promise<string> {
+export async function pedirCredencial(convertir?: PorConvertir): Promise<string> {
+  // Escrito así, y no con EN_LA_WEB, para que cada versión lleve solo su ingreso.
+  if (import.meta.env.MODE === 'web') return (await import('./ingresoWeb')).credencialEnLaWeb(convertir)
   const google = await (listo ??= preparar().catch((e: unknown) => {
     listo = undefined
     throw e

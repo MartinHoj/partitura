@@ -42,7 +42,7 @@ Compartir el archivo es la parte fácil. Repartir la app necesita esto:
 
 - **Firma propia.** Hoy el instalador usa la clave de prueba de una computadora. Si esa clave se pierde, no se puede actualizar la app sin desinstalarla, y eso borra lo que no esté en una copia. Conviene cambiarla **antes** de repartirla.
 - **Registro en Google.** En 2027, Android va a exigir en todo el mundo que las apps instaladas por fuera de la tienda sean de un desarrollador registrado. Google anunció una cuenta gratuita y sin documento para repartir a una cantidad limitada de dispositivos, que es la que serviría acá. La cuenta completa cuesta USD 25 y queda descartada. Sin registro, cada persona tendría que pasar por una instalación avanzada ([detalle](https://support.google.com/android-developer-console/answer/16561738?hl=en)).
-- **iPhone.** No hay versión. Podrían usar la app desde el navegador si se publica la web, que hoy no está publicada.
+- **iPhone.** No hay versión. Podrían usar la app desde el navegador si se [publica la web](14-publicar-la-web.md), que hoy no está publicada.
 - **Sin cuenta.** Leer, anotar, transponer y escuchar funcionan sin ingresar. Convertir y la copia en línea quedan solo para los correos autorizados: el cupo gratuito no alcanza para un coro.
 
 ## Cuidados

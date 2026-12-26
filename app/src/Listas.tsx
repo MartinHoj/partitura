@@ -60,7 +60,7 @@ function NuevaLista({ alCrear, alCerrar }: { alCrear: (id: string) => void; alCe
     if (!nombre) return setError('Falta el nombre.')
     datos.crearLista(nombre, String(f.get('fecha')) || undefined).then(
       ({ id }) => { dialogo.current?.close(); alCrear(id) },
-      () => setError('No se pudo guardar la lista. Revisá si queda espacio en la tablet.'),
+      () => setError('No se pudo guardar la lista. Revisá si queda espacio en el dispositivo.'),
     )
   }
 

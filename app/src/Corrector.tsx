@@ -48,7 +48,7 @@ export function Corrector({ obra, musicxml, compas, alCambiar, alRevisar, alCerr
   function guardar(nuevo: string) {
     setXml(nuevo)
     alCambiar(nuevo)
-    datos.guardarCorreccion(obra.id, nuevo).catch(() => setError('No se pudo guardar la corrección. Revisá si queda espacio en la tablet.'))
+    datos.guardarCorreccion(obra.id, nuevo).catch(() => setError('No se pudo guardar la corrección. Revisá si queda espacio en el dispositivo.'))
   }
 
   /** Hace un cambio. Si devuelve otra elección, queda elegida. */
@@ -109,7 +109,7 @@ export function Corrector({ obra, musicxml, compas, alCambiar, alRevisar, alCerr
         {siguienteDudoso !== undefined && <button onClick={() => ir(siguienteDudoso)}>Ir a otro dudoso</button>}
         <button aria-label="Deshacer" disabled={!hechos.length} onClick={deshacer}>↶</button>
       </div>
-      <div className="corrector">
+      <div className={obra.archivos.pdf ? 'corrector' : 'corrector sola'}>
         {obra.archivos.pdf && <Original obra={obra} tramo={tramo} />}
         <Copia xml={xml} tramo={tramo} tamano={Math.max(45, obra.lectura.tamano)} dudosos={enEste} eleccion={eleccion} alElegir={setEleccion} alFallar={setError} />
         <section className="mesa" aria-label="Corregir">

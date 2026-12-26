@@ -37,7 +37,7 @@ export function PaginaDeLista({ id, venia, alAbrir, alVolver }: Props) {
   useLayoutEffect(() => actual.current?.scrollIntoView({ block: 'center' }), [lista])
 
   const cambiar = (cambio: Parameters<typeof datos.editarLista>[1]) =>
-    datos.editarLista(id, cambio).then(recargar, () => setError('No se pudo guardar el cambio. Revisá si queda espacio en la tablet.'))
+    datos.editarLista(id, cambio).then(recargar, () => setError('No se pudo guardar el cambio. Revisá si queda espacio en el dispositivo.'))
 
   /** Cambia una obra de lugar con la que se ve al lado. Entre las dos puede haber una eliminada. */
   const mover = (obra: string, vecina: string) => cambiar(({ obras }) => ({ obras: obras.map((o) => (o === obra ? vecina : o === vecina ? obra : o)) }))

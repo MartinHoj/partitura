@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import * as datos from './datos'
 import type { Archivo, Lista, MarcaGuardada, Obra, Version } from './datos'
 import { pedirCredencial } from './ingreso'
+import { EN_LA_WEB, leerIngreso, type Ingreso } from './web'
 
 /** La función de Neon. Con la dirección vacía, la app funciona igual pero sin copia en línea. */
 const SERVIDOR: string = import.meta.env.VITE_SINCRO ?? 'https://br-purple-art-bo4ofwzp-sincro.compute.c-11.us-east-2.aws.neon.tech'
@@ -51,6 +52,7 @@ function avisar(cambio: Partial<EstadoSincro>) {
   oyentes.forEach((o) => o())
 }
 
+export const estaActiva = () => estado.activa
 export const useSincro = () =>
   useSyncExternalStore((o) => {
     oyentes.add(o)
@@ -71,8 +73,22 @@ const pedir = async <T>(...p: Parameters<typeof llamar>) => (await llamar(...p))
 /** Cambia la credencial de Google, que dura una hora, por una llave de esta tablet. */
 export const pedirLlave = (credencial: string) => pedir<{ llave: string; cuenta: string }>('POST', '/entrar', credencial)
 
+/** Si el correo sigue en la lista. Sin conexión no se puede saber, y no se corta el uso. */
+export const sigueAutorizada = (llave: string) =>
+  llamar('GET', '/quien', llave).then(() => true, (e: unknown) => !(e instanceof Rechazo && e.estado === 401))
+
+/** Después de ingresar otra vez en la web: la copia en línea sigue con la llave nueva. */
+export function cambiarLlave({ cuenta, llave }: Ingreso): void {
+  const anterior = leerCuenta()
+  if (anterior?.cuenta === cuenta) guardarCuenta({ ...anterior, llave })
+  else localStorage.removeItem(GUARDADO)
+  avisar({ activa: haySincro && !!leerCuenta(), vencida: false, aviso: undefined, ultima: leerCuenta()?.ultima })
+}
+
 export async function activar(): Promise<void> {
-  const { llave, cuenta } = await pedirLlave(await pedirCredencial())
+  // En la web ya se ingresó. Si esa llave no sirve más, hay que volver a pasar por Google.
+  if (import.meta.env.MODE === 'web' && estado.vencida) return (await import('./ingresoWeb')).irAGoogle()
+  const { llave, cuenta } = leerIngreso() ?? await pedirLlave(await pedirCredencial())
   const anterior = leerCuenta()
   if (anterior && anterior.cuenta !== cuenta) throw new Error('Este dispositivo ya usa la copia en línea con otra cuenta. Para cambiarla, primero tocá “Dejar de usar”.')
   if (!anterior) await datos.marcarTodoPendiente()
@@ -86,8 +102,11 @@ export async function desactivar(): Promise<void> {
   const llave = leerCuenta()?.llave
   localStorage.removeItem(GUARDADO)
   avisar({ activa: false, ocupada: false, ultima: undefined, aviso: undefined })
-  if (llave) await llamar('POST', '/salir', llave).catch(() => undefined) // Sin conexión, vence sola.
+  // En la web, la misma llave abre la app: se devuelve al salir de la cuenta.
+  if (llave && !EN_LA_WEB) await devolver(llave)
 }
+
+export const devolver = (llave: string) => llamar('POST', '/salir', llave).catch(() => undefined) // Sin conexión, vence sola.
 
 // ---------------------------------------------------------------- ida y vuelta
 
@@ -230,7 +249,7 @@ export function aObra({ id, cambiada, borrada, datos: d }: Registro): Obra {
   const version: Version = archivos.digital && !archivos.pdf ? 'digital' : 'pdf'
   return {
     id, titulo, autor, archivos: { ...archivos }, creada, abierta: cambiada, cambiada, borrada: borrada || undefined, salteadas, conMusica, revisados, huellas,
-    lectura: { version, paginaPdf: 1, zoomPdf: 1, compas: '', tamano: 45, semitonos, partes, ocultos, miParte, nota },
+    lectura: { version, paginaPdf: 1, zoomPdf: 1, compas: '', tamano: datos.tamanoInicial(), semitonos, partes, ocultos, miParte, nota },
   }
 }
 

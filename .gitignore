@@ -25,3 +25,6 @@ local.properties
 
 # Se arma al publicar el servidor.
 /servidor/conversor.tgz
+
+# Se arma al publicar la web.
+/web/sitio/

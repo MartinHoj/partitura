@@ -80,7 +80,7 @@ async function procesar(id: string, total: number, corte: AbortSignal): Promise<
   avisar(id, { paso: 'preparando' })
   const hechas = new Map((await datos.leerPaginas(id)).map((p) => [p.pagina, p]))
   const pdf = (await datos.leerArchivo(id, 'pdf')) as ArrayBuffer
-  const credencial = await pedirCredencial()
+  const credencial = await pedirCredencial([id, total])
   const abrir = [abrirEnVercel, ...(RESPALDO ? [abrirEnNeon] : [])]
   for (const [i, abrirConversor] of abrir.entries()) {
     try {

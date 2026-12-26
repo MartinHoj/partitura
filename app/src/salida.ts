@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { FilesystemPlugin, Directory } from '@capacitor/filesystem'
+import { enIPhone } from './web'
 
 /** Un archivo que se escribe de a trozos para que lo use otra app o la persona. */
 export interface Salida {
@@ -32,15 +33,32 @@ function enElNavegador(nombre: string, tipo: string, soloImprimir: boolean): Sal
   return {
     escribir: async (t) => void trozos.push(t.slice()),
     async terminar() {
-      const url = URL.createObjectURL(new Blob(trozos, { type: tipo }))
-      if (soloImprimir) return { imprimir: () => imprimirEnMarco(url) }
-      const enlace = Object.assign(document.createElement('a'), { href: url, download: nombre })
-      enlace.click()
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      const archivo = new File(trozos, nombre, { type: tipo })
+      // En un iPhone, una descarga puede tapar la app. Su panel de compartir también guarda e imprime.
+      if (enIPhone() && navigator.canShare?.({ files: [archivo] })) {
+        const abrir = () => abrirPanel(archivo)
+        return soloImprimir ? { imprimir: abrir } : { compartir: abrir }
+      }
+      if (soloImprimir) return { imprimir: () => imprimirEnMarco(URL.createObjectURL(archivo)) }
+      descargar(archivo)
       return { lugar: `Descargas › ${nombre}` }
     },
     descartar: async () => void trozos.splice(0),
   }
+}
+
+function descargar(archivo: File) {
+  const url = URL.createObjectURL(archivo)
+  Object.assign(document.createElement('a'), { href: url, download: archivo.name }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+async function abrirPanel(archivo: File): Promise<void> {
+  await navigator.share({ files: [archivo] }).catch((e: DOMException) => {
+    if (e.name === 'AbortError') return // Cerrar el panel sin elegir no es un error.
+    if (e.name !== 'NotAllowedError') throw e
+    descargar(archivo) // Pasó mucho desde el toque, y Safari ya no deja abrir el panel.
+  })
 }
 
 /** El navegador imprime lo que muestra: el PDF va en un marco que no se ve, hasta la próxima impresión. */

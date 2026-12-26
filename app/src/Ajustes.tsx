@@ -1,5 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { COLORES, FONDOS, useAspecto, type Aspecto } from './aspecto'
+
+/** Escrito así, y no con EN_LA_WEB, para que no entre en la versión de Android. */
+const EnLaWeb = import.meta.env.MODE === 'web' ? lazy(() => import('./EnLaWeb').then((m) => ({ default: m.EnLaWeb }))) : undefined
 
 const claves = <T extends object>(o: T) => Object.keys(o) as (keyof T)[]
 
@@ -25,7 +28,7 @@ export function Ajustes({ alCerrar }: { alCerrar: () => void }) {
             {claves(FONDOS).map((f) => opcion({ tema: f }, tema === f, FONDOS[f], <i className="muestra" data-fondo={f} />))}
             {opcion({ tema: 'auto' }, tema === 'auto', 'Automático', <i className="muestra auto" />)}
           </div>
-          {tema === 'auto' && <p>Claro u oscuro, según el tema que tenga la tablet.</p>}
+          {tema === 'auto' && <p>Claro u oscuro, según el tema que tenga tu dispositivo.</p>}
         </section>
         <section>
           <h2>Color</h2>
@@ -57,6 +60,7 @@ export function Ajustes({ alCerrar }: { alCerrar: () => void }) {
             {opcion({ sinNota: true }, !!sinNota, 'Oculto')}
           </div>
         </section>
+        {EnLaWeb && <Suspense><EnLaWeb /></Suspense>}
         <div className="fila">
           <span className="espacio" />
           <button onClick={() => dialogo.current!.close()}>Cerrar</button>

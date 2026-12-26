@@ -106,7 +106,7 @@ export function Copias({ hayObras, alCerrar }: { hayObras: boolean; alCerrar: ()
       <div className="confirmar">
         {haySincro && <EnLinea />}
         <h2>Copia en un archivo</h2>
-        <p>Guarda todas las obras, anotaciones y listas en un solo archivo. Conviene tenerlo también fuera de la tablet.</p>
+        <p>Guarda todas las obras, anotaciones y listas en un solo archivo. Conviene tenerlo también fuera de este dispositivo.</p>
         <div className="fila">
           <button className={guardado ? '' : 'principal'} disabled={!!ocupada || !hayObras} onClick={() => void guardar()}>Guardar una copia</button>
           <label className={`boton ${ocupada ? 'ocupado' : ''}`}>

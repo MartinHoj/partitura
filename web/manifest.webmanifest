@@ -1,0 +1,17 @@
+{
+  "name": "Partitura",
+  "short_name": "Partitura",
+  "description": "Leer, anotar, transponer y escuchar partituras de canto.",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f4ee",
+  "theme_color": "#f6f4ee",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icono-lleno.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

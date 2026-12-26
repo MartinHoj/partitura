@@ -67,12 +67,14 @@ export function LectorDigital({ musicxml, dudosos, alTocarCompas, eligiendo, lec
   const senalado = anotar.senalado && compasDibujado(anotar.senalado, juntos)
   const tramo = anotar.tramo?.map((n) => Number(compasDibujado(`c${n}`, juntos).slice(1))) as [number, number] | undefined
   const compas = useRef(lectura.compas)
+  /** El compás que suena, mientras la página lo sigue. Dar vuelta la página a mano lo suelta. */
+  const siguiendo = useRef<string>(undefined)
   const desdeElFinal = useRef(enElFinal)
 
   useEffect(() => {
     if (!medidas) return
     let vigente = true
-    abrir(musicxml, vistaDe(medidas, lectura), compas.current).then(
+    abrir(musicxml, vistaDe(medidas, lectura), siguiendo.current ?? compas.current).then(
       ({ pagina, paginas, ms }) => {
         if (!vigente) return
         setMitad(undefined)
@@ -115,16 +117,26 @@ export function LectorDigital({ musicxml, dudosos, alTocarCompas, eligiendo, lec
     return () => { vigente = false }
   }, [posicion, media])
 
+  function recordar(cual: string) {
+    compas.current = cual
+    alLeer({ compas: cual })
+  }
+
+  function traerLoQueSuena(nuevas: Caja[]) {
+    const cual = siguiendo.current
+    if (!cual || nuevas.some((c) => c.compas === cual)) return
+    buscarPagina(cual).then((pagina) => siguiendo.current === cual && pagina && setPosicion((p) => p && { ...p, pagina }), () => undefined)
+  }
+
   function ubicar(nuevas: Caja[], actual: Renglon[]) {
     setCajas(nuevas)
     setRenglones((r) => ({ ...r, actual }))
     desdeElFinal.current = false
+    // Mientras se armaba esta hoja pudo haber pasado a otro compás.
+    traerLoQueSuena(nuevas)
     // El compás recordado cambia solo al salir de su página: así, agrandar y achicar vuelve al mismo lugar.
     const primero = nuevas[0]?.compas
-    if (primero && !nuevas.some((c) => c.compas === compasDibujado(compas.current, juntos))) {
-      compas.current = primero
-      alLeer({ compas: primero })
-    }
+    if (primero && !nuevas.some((c) => c.compas === compasDibujado(compas.current, juntos))) recordar(primero)
   }
 
   const corte = useMemo(
@@ -134,10 +146,11 @@ export function LectorDigital({ musicxml, dudosos, alTocarCompas, eligiendo, lec
   const aMedias = corte && mitad === hoja!.pagina
 
   useEffect(() => {
-    if (!senalado || eligiendo || cajas.some((c) => c.compas === senalado)) return
-    let vigente = true
-    buscarPagina(senalado).then((pagina) => vigente && pagina && setPosicion((p) => p && { ...p, pagina }), () => undefined)
-    return () => { vigente = false }
+    const sonaba = siguiendo.current
+    siguiendo.current = eligiendo ? undefined : senalado
+    // Al dejar de escuchar se sigue leyendo desde ahí.
+    if (sonaba && !siguiendo.current) recordar(sonaba)
+    traerLoQueSuena(cajas)
     // Dar vuelta la página a mano no la trae de vuelta: recién la mueve el compás siguiente, o terminar de elegir.
   }, [senalado, eligiendo])
 
@@ -149,6 +162,7 @@ export function LectorDigital({ musicxml, dudosos, alTocarCompas, eligiendo, lec
     }
     const pagina = posicion.pagina + paso
     if (pagina >= 1 && pagina <= posicion.paginas) {
+      siguiendo.current = undefined
       if (paso < 0) setMitad(pagina)
       setPosicion({ ...posicion, pagina })
     } else if (hoja) alPasarse?.(paso)

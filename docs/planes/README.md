@@ -17,6 +17,7 @@ Un plan por cada función nueva posible. Las terminadas llevan ✓. Todas entran
 | 11 ✓ | [Afinación en vivo](11-afinacion-en-vivo.md) | Grande | 4, 8 y una prueba |
 | 12 ✓ | [Nombres de las voces](12-nombres-de-las-voces.md) | Mediano | 4 |
 | 13 ✓ | [Partichella](13-partichella.md) | Mediano a grande | 7 y 12 |
+| 14 | [Publicar la web](14-publicar-la-web.md): falta la descarga para Android | Mediano | 9 |
 
 ## Orden recomendado
 

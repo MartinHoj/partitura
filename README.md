@@ -1,6 +1,6 @@
 # Partitura
 
-App gratuita para leer, anotar y transponer partituras de canto. Está pensada para una tablet Android y usa la misma base para la web.
+App gratuita para leer, anotar y transponer partituras de canto. Está pensada para una tablet Android. También se usa desde el navegador, con una cuenta autorizada: [mipartitura.vercel.app](https://mipartitura.vercel.app).
 
 Nació para un cantante de coro que leía sus partituras en un lector de PDF común. Quería marcarlas con el dedo y, cuando hiciera falta, subirlas o bajarlas de tono.
 
@@ -50,6 +50,7 @@ Lo hecho y lo que falta está en [alcance y tareas](docs/alcance.md).
 | Carpeta | Qué tiene |
 |---|---|
 | [`app`](app) | La app: TypeScript, React, Verovio y Capacitor |
+| [`web`](web) | La página de entrada y lo que suma la versión del navegador: uso sin internet, íconos y publicación |
 | [`conversor`](conversor) | Conversión de PDF a partitura digital, en Python |
 | [`servidor`](servidor) | La función de Vercel que crea la máquina que convierte, y las de Neon: la copia en línea y el conversor de respaldo |
 
@@ -76,6 +77,12 @@ cd app && pnpm apk
 Queda en `app/android/app/build/outputs/apk/debug/app-debug.apk`.
 
 Para instalar en una tablet, `pnpm instalador` arma la misma app sin las herramientas de desarrollo, en `app/android/app/build/outputs/apk/release/app-release.apk`. Las dos llevan la firma de la computadora que las arma (`~/.android/debug.keystore`). Guardá una copia de ese archivo en un lugar privado: con otra firma no se puede actualizar la app sin desinstalarla.
+
+La web completa, con la página de entrada y la app en `/app/`. Queda en `web/sitio`:
+
+```bash
+cd app && pnpm web
+```
 
 Conversor. El segundo paso baja los modelos de homr y de PaddleOCR, y solo hace falta la primera vez:
 
@@ -107,13 +114,20 @@ El servidor solo atiende a los correos autorizados. Para usar uno propio hacen f
    cd servidor && pnpm publicar
    ```
 
-4. Publicá la copia en línea y el conversor de respaldo en Neon. Se declaran en `servidor/neon.ts`, y las tablas se crean solas en el primer uso:
+4. Publicá la web en otro proyecto de Vercel, con `web/sitio` enlazado a él. En el cliente de Google de tipo aplicación web, agregá la dirección como origen de JavaScript, y la misma con `/app/` al final como URI de redireccionamiento:
+
+   ```bash
+   cd app && pnpm publicar:web
+   ```
+
+   Si usás otros servidores, cambiá sus direcciones también en `web/vercel.json`.
+5. Publicá la copia en línea y el conversor de respaldo en Neon. Se declaran en `servidor/neon.ts`, y las tablas se crean solas en el primer uso:
 
    ```bash
    cd servidor && pnpm publicar:neon
    ```
 
-5. Armá la app con `VITE_SERVIDOR`, `VITE_SINCRO`, `VITE_CONVERSOR` y `VITE_GOOGLE_CLIENTE`.
+6. Armá la app con `VITE_SERVIDOR`, `VITE_SINCRO`, `VITE_CONVERSOR` y `VITE_GOOGLE_CLIENTE`.
 
 Para desarrollar sin tocar Neon, `node scripts/local.ts` levanta la copia en línea en la computadora, con una base en memoria.
 

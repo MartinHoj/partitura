@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb'
 import type { Tramo } from './anclas'
 import type { Cambio, ListaCompartida, LoMio, ObraCompartida } from './compartida'
+import { nombreDeBase } from './web'
 
 /** Una obra puede tener el PDF original, la partitura digital, o las dos. */
 export type Version = 'pdf' | 'digital'
@@ -185,10 +186,13 @@ interface Esquema extends DBSchema {
   trozos: { key: [string, number]; value: { grabacion: string; n: number; datos: Uint8Array<ArrayBuffer> } }
 }
 
+/** En un teléfono, con el tamaño de la tablet entraría un compás por renglón. */
+export const tamanoInicial = () => (globalThis.innerWidth < 480 ? 30 : 45)
+
 let conexion: Promise<IDBPDatabase<Esquema>> | undefined
 
 function base() {
-  return (conexion ??= openDB<Esquema>('partitura', 5, {
+  return (conexion ??= openDB<Esquema>(nombreDeBase(), 5, {
     async upgrade(db, anterior, _nueva, t) {
       if (anterior < 1) {
         db.createObjectStore('obras', { keyPath: 'id' })
@@ -265,7 +269,7 @@ export async function crearObra(datos: { titulo: string; autor: string; version:
     abierta: ahora,
     cambiada: ahora,
     pendiente: true,
-    lectura: { version: datos.version, paginaPdf: 1, zoomPdf: 1, compas: '', tamano: 45, semitonos: 0 },
+    lectura: { version: datos.version, paginaPdf: 1, zoomPdf: 1, compas: '', tamano: tamanoInicial(), semitonos: 0 },
   }
   const t = (await base()).transaction(['obras', 'archivos'], 'readwrite')
   await Promise.all([
@@ -566,7 +570,7 @@ export async function sumarCompartida({ llega, mia, versiones, dudosa }: Cambio,
   const previa = await t.objectStore('obras').get(id)
   const actual: Obra = previa && !previa.borrada ? previa : {
     id, titulo: llega.titulo, autor: llega.autor, archivos: {}, creada: ahora, abierta: ahora, ...cambiada(),
-    lectura: { version: verPrimero(llega, llegan), paginaPdf: 1, zoomPdf: 1, compas: '', tamano: 45, semitonos: 0 },
+    lectura: { version: verPrimero(llega, llegan), paginaPdf: 1, zoomPdf: 1, compas: '', tamano: tamanoInicial(), semitonos: 0 },
   }
   // Tiene que ser más nuevo que el que reemplaza: así llega también a los otros dispositivos.
   const fechas = Object.fromEntries(archivos.map((a) => [a.version, Math.max(a.cambiado, (actual.archivos[a.version] ?? 0) + 1)]))

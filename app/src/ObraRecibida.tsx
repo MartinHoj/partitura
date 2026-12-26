@@ -60,7 +60,7 @@ export function ObraRecibida({ compartida: { lista }, cambios, alElegir }: Props
         )}
         {dudosas > 0 && (
           <>
-            <p>{unica ? 'La partitura digital que llega es distinta de la tuya, que se convirtió o se corrigió en esta tablet.' : `En ${contar(dudosas, 'una obra', 'obras')}, la partitura digital que llega es distinta de la tuya, que se convirtió o se corrigió en esta tablet.`}</p>
+            <p>{unica ? 'La partitura digital que llega es distinta de la tuya, que se convirtió o se corrigió en este dispositivo.' : `En ${contar(dudosas, 'una obra', 'obras')}, la partitura digital que llega es distinta de la tuya, que se convirtió o se corrigió en este dispositivo.`}</p>
             <div className="opciones" role="group" aria-label="Partitura digital">
               <button aria-pressed={!reemplazar} onClick={() => setReemplazar(false)}>Dejar la mía</button>
               <button aria-pressed={reemplazar} onClick={() => setReemplazar(true)}>Usar la que llega</button>

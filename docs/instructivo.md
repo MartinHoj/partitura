@@ -25,6 +25,23 @@ La app no está en Google Play: se instala con un archivo llamado `Partitura.apk
 
 Para actualizarla, instalá el archivo nuevo encima. Las obras y las anotaciones quedan como estaban. No desinstales la app antes, porque eso borra lo guardado en la tablet.
 
+### En iPhone, iPad o computadora
+
+Partitura también se usa desde el navegador, en `mipartitura.vercel.app`. Tiene las mismas funciones y pide una cuenta de Google autorizada.
+
+En un iPhone o iPad, primero agregala al inicio:
+
+1. Abrí la dirección en Safari y tocá **Entrar**.
+2. Tocá **Compartir**. Si no lo ves, está en el menú que se abre al lado de la dirección.
+3. Elegí **Agregar a inicio**. Puede estar en **Ver más**.
+4. Abrí Partitura desde su ícono e ingresá con tu cuenta de Google.
+
+Conviene hacerlo así porque Safari puede borrar las obras si pasa una semana sin que abras la página. Desde el ícono no las borra.
+
+En una computadora o en un Android, tocá **Entrar** e ingresá. En **Ajustes** podés tocar **Agregar al inicio** para que quede con su ícono.
+
+Después de ingresar la primera vez, funciona sin internet. Las obras quedan en ese dispositivo. Para verlas también en los otros, elegí **Usar la copia en línea** al entrar, o activala después en **Copias**.
+
 ## Agregar partituras
 
 <img src="capturas/biblioteca.png" width="300" alt="La biblioteca, con las obras y el botón Agregar">
@@ -43,6 +60,8 @@ No hace falta guardar el archivo primero:
 
 1. Tocá el PDF que te mandaron.
 2. Si Android pregunta con qué abrirlo, elegí **Partitura**. Si se abre en otra app, buscá ahí **Compartir** y elegí **Partitura**.
+
+En un iPhone, guardá el archivo en **Archivos** desde **Compartir**. Después tocá **Agregar** en Partitura y elegilo.
 
 La obra se agrega a tu biblioteca y se abre. También podés compartir varias fotos juntas desde la galería: quedan como una sola obra.
 
@@ -342,6 +361,7 @@ Para traer las obras de un archivo, tocá **Recuperar una copia**. Agrega lo que
 | La conversión se cortó | Tocá **Reintentar** y después **Convertir**. Sigue desde la última página convertida |
 | Dice que se terminó el cupo para convertir | Los servidores son gratuitos y tienen un límite. Probá otro día; mientras tanto, usá el PDF |
 | Dice “Esta cuenta no está autorizada” | Pedile a quien te pasó la app que la autorice |
+| En el navegador pide ingresar de nuevo | Entrá con la misma cuenta. Las obras siguen guardadas en ese navegador |
 | Dice que el PDF tiene contraseña | Guardá una copia del PDF sin contraseña y agregá esa |
 | Dice que el archivo está dañado o incompleto | Pedí que te lo manden de nuevo. Lo que ya tenías no cambió |
 | No puede leer una foto | Guardala como JPG o sacala de nuevo |

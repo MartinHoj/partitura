@@ -11,6 +11,8 @@
     "ejemplo": "node scripts/ejemplo.mjs",
     "apk": "pnpm build && cap sync android && cd android && ./gradlew assembleDebug",
     "instalador": "pnpm build && cap sync android && cd android && ./gradlew assembleRelease",
+    "web": "tsc --noEmit && node ../web/armar.mjs",
+    "publicar:web": "pnpm web && vercel deploy --prod --cwd ../web/sitio",
     "recursos": "node scripts/recursos.mjs"
   },
   "dependencies": {

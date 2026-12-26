@@ -75,7 +75,7 @@ export function Grabaciones({ obra, suena, aviso, alGrabar, alOir, alCerrar }: P
   }
 
   const grabar = () => intentar(async () => {
-    if (!(await hayLugar())) throw new Error('Queda muy poco espacio en la tablet. Borrá algo antes de grabar.')
+    if (!(await hayLugar())) throw new Error('Queda muy poco espacio en el dispositivo. Borrá algo antes de grabar.')
     const { signal } = corte.current!
     const microfono = await pedirMicrofono()
     if (signal.aborted) soltarMicrofono(microfono)
@@ -132,8 +132,8 @@ export function Grabaciones({ obra, suena, aviso, alGrabar, alOir, alCerrar }: P
         ) : midiendo ? (
           <>
             <h2>Medir el atraso</h2>
-            <p>Entre que suena la música y se graba tu voz, la tablet tarda un poco. Se mide una sola vez, para que al escucharte queden juntas.</p>
-            <p>{porDonde === 'cable' ? 'Acercá un auricular al micrófono de la tablet, con el volumen alto.' : 'Subí el volumen de la tablet y no hagas ruido.'} Van a sonar unos golpes durante diez segundos.</p>
+            <p>Entre que suena la música y se graba tu voz, el dispositivo tarda un poco. Se mide una sola vez, para que al escucharte queden juntas.</p>
+            <p>{porDonde === 'cable' ? 'Acercá un auricular al micrófono del dispositivo, con el volumen alto.' : 'Subí el volumen del dispositivo y no hagas ruido.'} Van a sonar unos golpes durante diez segundos.</p>
             {ocupada && <p role="status">{ocupada}</p>}
             {error !== undefined && <Falla error={error} />}
             <div className="fila">
@@ -171,7 +171,7 @@ export function Grabaciones({ obra, suena, aviso, alGrabar, alOir, alCerrar }: P
                 ))}
               </ul>
             )}
-            <p className="tenue">Las grabaciones quedan solo en esta tablet y no entran en las copias.</p>
+            <p className="tenue">Las grabaciones quedan solo en este dispositivo y no entran en las copias.</p>
           </>
         )}
       </div>

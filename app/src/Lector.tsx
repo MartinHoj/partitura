@@ -217,7 +217,7 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver, recorrido, entrada,
     const id = (antes ?? despues)!.id
     setMarcas((ms) => [...ms.filter((m) => m.id !== id), ...(despues ? [despues] : [])].sort((a, b) => a.creada - b.creada))
     const guardado = despues ? datos.guardarMarca(despues) : datos.borrarMarca(antes!)
-    guardado.catch(() => setError('No se pudo guardar la marca. Revisá si queda espacio en la tablet.'))
+    guardado.catch(() => setError('No se pudo guardar la marca. Revisá si queda espacio en el dispositivo.'))
   }
 
   function hacer(paso: Paso) {
@@ -283,7 +283,7 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver, recorrido, entrada,
     setCuadro(undefined)
     if (!nuevo) return
     setContenido({ version: 'digital', datos: nuevo })
-    datos.guardarCorreccion(obra.id, nuevo).catch(() => setError('No se pudieron guardar los nombres. Revisá si queda espacio en la tablet.'))
+    datos.guardarCorreccion(obra.id, nuevo).catch(() => setError('No se pudieron guardar los nombres. Revisá si queda espacio en el dispositivo.'))
   }
 
   /** Se está grabando o escuchando algo: lo demás espera. */
@@ -365,7 +365,7 @@ function Atril({ obra, setObra, marcas, setMarcas, alVolver, recorrido, entrada,
         ) : escuchando && digital ? (
           <Escucha musicxml={digital} lectura={lectura} mando={mando} alLeer={alLeer} alPasar={setSonando} eligiendo={repitiendo} alElegir={setRepitiendo} alCerrar={() => { setRepitiendo(undefined); setEscuchando(false) }} />
         ) : herramienta === 'leer' ? (
-          <div className="fila">
+          <div className="fila corrida">
             <button onClick={() => elegir(ultima)}>Anotar</button>
             <div className="grupo" role="group" aria-label="Tamaño">
               <button aria-label="Achicar" disabled={tamano <= min} onClick={() => alLeer({ [campo]: tamano - paso })}>A−</button>
