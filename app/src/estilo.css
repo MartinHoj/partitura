@@ -120,6 +120,18 @@ input[type='search'], form input:not([type='file']), .datosDeLista input, .nombr
 .pestanas { margin-bottom: 10px; }
 .pestanas > button { flex: 1; }
 .centrada { justify-content: center; }
+.libres { display: grid; gap: 10px; }
+.libres > .obras { margin: 0; }
+.libres a:not(.boton) { color: inherit; }
+.libres .obras li { flex-wrap: wrap; }
+.libres .obra { flex: 1 0 100%; padding-block: 8px; }
+.libres .obra > * { white-space: normal; }
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.filtros > input { flex: 1 1 100%; }
+.autores { grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); }
+.otros { display: grid; gap: 10px; padding: 14px; background: var(--info); border-radius: 12px; }
+.otros > h2 { margin: 0; font-size: 18px; }
+.otros .boton { text-align: left; text-decoration: none; }
 .tenue { color: var(--tenue); }
 .datosDeLista { display: flex; flex-wrap: wrap; gap: 10px; }
 .datosDeLista > label { display: grid; gap: 4px; font-size: 14px; }

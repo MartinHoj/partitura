@@ -16,6 +16,7 @@ Nació para un cantante de coro que leía sus partituras en un lector de PDF com
 ## Qué hace
 
 - **Lee** PDF, fotos de las hojas y MusicXML. Los abre directo desde WhatsApp o el correo. Pasa de página, entera o de a media, con el dedo o con un pedal Bluetooth, y funciona sin internet.
+- **Busca partituras libres**: más de 1.400 canciones de dominio público que se agregan con un toque.
 - **Anota** con resaltador, lápiz, texto y símbolos musicales. En la partitura digital, las marcas siguen a la música.
 - **Convierte** un PDF, un escaneo o una foto a partitura digital, con notas, letra y acordes. El original siempre queda guardado.
 - **Transpone** toda la obra o una sola parte, por semitonos, por octavas o por tonalidad.
@@ -133,7 +134,7 @@ Para desarrollar sin tocar Neon, `node scripts/local.ts` levanta la copia en lí
 
 ## Partituras y derechos de autor
 
-Este repositorio no incluye partituras con derechos de autor. Los ejemplos y las capturas usan la *Oda a la alegría*, de Beethoven y Schiller, que es de dominio público.
+Este repositorio no incluye partituras con derechos de autor. Los ejemplos y las capturas usan la *Oda a la alegría*, de Beethoven y Schiller, que es de dominio público. El catálogo de partituras libres trae solo los datos de cada canción, y el [plan 15](docs/planes/15-partituras-libres.md#derechos-de-autor) cuenta cómo se revisaron sus derechos.
 
 ## Licencia
 
@@ -148,3 +149,4 @@ Este repositorio no incluye partituras con derechos de autor. Los ejemplos y las
 | [capacitor-social-login](https://github.com/Cap-go/capacitor-social-login) | Ingresar con Google | MPL-2.0 |
 | Tinos | Tipografía de la letra | OFL-1.1 |
 | [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3), de Alexander Holm, recortado y afinado para la app | El sonido del piano | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [OpenScore Lieder](https://github.com/OpenScore/Lieder) | Las partituras libres | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |

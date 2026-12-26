@@ -8,6 +8,10 @@ App para leer, anotar y transponer partituras de canto en una tablet.
 Una canción o pieza de la biblioteca del cantante. Reúne su PDF original, su partitura digital y sus anotaciones.
 _Avoid_: Canción, archivo, documento
 
+**Partitura libre**:
+Una canción de dominio público del catálogo que trae la app. Al elegirla pasa a ser una obra de la biblioteca.
+_Avoid_: Partitura gratis, partitura pública
+
 **PDF original**:
 El archivo tal como lo entregó el profesor o director, o las fotos de sus hojas reunidas en un PDF. Nunca se modifica.
 _Avoid_: Partitura (a secas), escaneo

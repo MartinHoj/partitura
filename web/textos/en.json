@@ -65,6 +65,7 @@
   "licPdf": "<a href=\"https://mozilla.github.io/pdf.js/\">PDF.js</a> displays the PDFs. Apache 2.0 license.",
   "licPiano": "<a href=\"https://archive.org/details/SalamanderGrandPianoV3\">Salamander Grand Piano V3</a>, by Alexander Holm, is the piano sound. <a href=\"https://creativecommons.org/licenses/by/3.0/\">Creative Commons Attribution 3.0</a> license. The samples were trimmed, evened out in tuning and volume, and converted to AAC.",
   "licLetra": "<a href=\"https://fonts.google.com/specimen/Tinos\">Tinos</a> is the typeface used for headings and scores. <a href=\"https://openfontlicense.org/\">SIL Open Font 1.1</a> license.",
+  "licLibres": "<a href=\"https://github.com/OpenScore/Lieder\">OpenScore Lieder</a> is the source of the free scores you can search in the app. No restrictions (<a href=\"https://creativecommons.org/publicdomain/zero/1.0/\">CC0</a>).",
   "licResto": "<a href=\"https://react.dev/\">React</a>, <a href=\"https://capacitorjs.com/\">Capacitor</a> and fflate, under the MIT license, and idb, under the ISC license.",
   "volver": "Back to the main page"
 }

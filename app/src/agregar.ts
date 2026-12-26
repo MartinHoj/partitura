@@ -72,8 +72,8 @@ async function recibir(compartida: Compartida, preguntar: Preguntas['recibida'])
   return { lista: lista.id }
 }
 
-/** Agrega archivos a la biblioteca. Si hay algo que decidir, pregunta. */
-export async function agregar(archivos: File[], preguntar: Preguntas): Promise<Agregado> {
+/** Agrega archivos a la biblioteca. Si hay algo que decidir, pregunta. Con una ficha, el título y el autor salen de ahí y no del archivo. */
+export async function agregar(archivos: File[], preguntar: Preguntas, ficha?: Pick<Obra, 'titulo' | 'autor'>): Promise<Agregado> {
   const grupos = await agrupar(archivos)
   const unica = grupos.length === 1
   const errores: string[] = []
@@ -88,7 +88,7 @@ export async function agregar(archivos: File[], preguntar: Preguntas): Promise<A
       const leido = await importar(grupo)
       const igual = await datos.buscarIgual(leido.version, leido.contenido)
       const eleccion = igual ? await preguntar.repetida(igual, unica) : 'otra'
-      if (eleccion === 'otra') abrir = { obra: (await datos.crearObra(leido)).id }
+      if (eleccion === 'otra') abrir = { obra: (await datos.crearObra({ ...leido, ...ficha })).id }
       else if (eleccion === 'la que tengo') abrir = { obra: igual!.id }
     } catch (e) {
       errores.push(`${grupo[0]!.name || 'Un archivo'}: ${explicar(e)}`)

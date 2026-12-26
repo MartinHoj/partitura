@@ -67,6 +67,18 @@ La obra se agrega a tu biblioteca y se abre. También podés compartir varias fo
 
 Si ya tenías ese mismo archivo, la app te avisa. **Abrir la que tengo** abre la tuya, con tus anotaciones, y **Agregar otra** suma una copia nueva.
 
+### Buscar partituras libres
+
+La app trae un catálogo con más de 1.400 canciones de dominio público, que se pueden usar sin pedir permiso. Casi todas son para voz y piano: Schubert, Schumann, Brahms, Fauré y muchos más.
+
+1. En la biblioteca, tocá **Partituras libres**.
+2. Escribí el título, el autor o el ciclo, o elegí un autor de la lista. También podés filtrar por idioma, o tocar **Varias voces** para ver solo las que se cantan de a dos o más.
+3. Tocá la canción. Se agrega a tu biblioteca y se abre como partitura digital, lista para transponer, escuchar o anotar.
+
+Para buscar no hace falta internet. Para agregar una, sí.
+
+Si no la encontrás, **¿No está acá?** abre la misma búsqueda en otros dos sitios: **ChoralWiki**, con obras para coro, e **IMSLP**, con partituras antiguas de todo tipo. Bajá el PDF desde ahí y abrilo con Partitura. Cada partitura de esos sitios tiene sus propias condiciones: fijate en su página antes de usarla.
+
 ## Leer
 
 <img src="capturas/pdf.png" width="300" alt="Un PDF abierto">

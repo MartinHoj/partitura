@@ -38,6 +38,7 @@ Cada función tiene su [plan](planes/README.md).
 
 1. **Nombres de las voces** (hecho): Soprano, Tenor 1 o Bajo 2 en lugar de “Voz 1”. Los lee de la partitura o los deduce, y se pueden corregir. Falta probarlo con más partituras de coro reales.
 2. **Partichella** (hecho): la partitura de una sola voz, para guardarla como otra obra, corregirla o imprimirla. Falta imprimir en papel desde la tablet.
+3. **Buscar partituras libres** (hecho): 1.419 canciones de dominio público que se agregan con un toque, y la misma búsqueda en ChoralWiki e IMSLP.
 
 ## Fuera de alcance
 

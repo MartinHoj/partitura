@@ -1,7 +1,7 @@
 import { App as Nativa } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useState } from 'react'
-import { Biblioteca } from './Biblioteca'
+import { Biblioteca, type Pestana } from './Biblioteca'
 import { Latido } from './Cargando'
 import { Lector } from './Lector'
 import { PaginaDeLista } from './PaginaDeLista'
@@ -10,7 +10,7 @@ import { useRecorrido, type Entrada } from './recorrido'
 import { sincronizarSola } from './sincro'
 
 /** Dónde se está. Vive en el historial: el botón Atrás vuelve de la obra a la lista, y de la lista a la biblioteca. */
-interface Lugar { obra?: string; lista?: string; enListas?: boolean }
+interface Lugar { obra?: string; lista?: string; pestana?: Pestana }
 const lugarActual = () => (history.state ?? {}) as Lugar
 const enBiblioteca = ({ obra, lista }: Lugar) => !obra && !lista
 
@@ -85,7 +85,7 @@ export function App() {
           alAbrir={(obra, corregir) => { ir({ obra }); if (corregir) setPorCorregir(obra) }}
         />
       ) : lista ? <PaginaDeLista key={lista} id={lista} venia={leida} alAbrir={(obra) => ir({ lista, obra }, 'principio')} alVolver={() => history.back()} />
-        : <Biblioteca enListas={!!lugar.enListas} alCambiar={(enListas) => ir({ enListas }, undefined, 'replaceState')} alAbrirLista={(l) => { setLeida(undefined); ir({ lista: l }) }} alAbrir={(obra) => ir({ obra })} recibido={recibidos[0]} alTomar={() => setRecibidos((rs) => rs.slice(1))} />}
+        : <Biblioteca pestana={lugar.pestana} alCambiar={(pestana) => ir({ pestana }, undefined, 'replaceState')} alAbrirLista={(l) => { setLeida(undefined); ir({ lista: l }) }} alAbrir={(obra) => ir({ obra })} recibido={recibidos[0]} alTomar={() => setRecibidos((rs) => rs.slice(1))} />}
       {recibiendo ? <Espera key="recibiendo" texto="Recibiendo…" trabajando /> : llego && <Espera soloConCuadro texto="Llegó una partitura. Se abre cuando cierres este cuadro." />}
     </>
   )

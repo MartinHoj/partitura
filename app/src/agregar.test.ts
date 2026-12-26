@@ -31,6 +31,12 @@ it('agrega un archivo y dice cuál abrir', async () => {
   expect(await datos.leerObra(abrir!)).toMatchObject({ titulo: 'Ave María', archivos: { pdf: expect.any(Number) } })
 })
 
+it('con una ficha, el título y el autor salen de ahí y no del archivo', async () => {
+  const deUnCiclo = cancion('C').replace('<part-list/>', '<work><work-title>Winterreise</work-title></work><identification><creator type="composer">F. Schubert</creator></identification><part-list/>')
+  const { abrir } = await agregarTodo([new File([deUnCiclo], 'x.musicxml')], { repetida: nunca(), recibida: nunca() as never }, { titulo: 'Gute Nacht', autor: 'Franz Schubert' })
+  expect(await datos.leerObra((abrir as { obra: string }).obra)).toMatchObject({ titulo: 'Gute Nacht', autor: 'Franz Schubert' })
+})
+
 it('si el mismo archivo ya está, pregunta y abre la que tenía', async () => {
   const { abrir } = await agregar([pdf('Ave María.pdf')], nunca())
   await datos.editarObra(abrir!, { titulo: 'Con otro título' })

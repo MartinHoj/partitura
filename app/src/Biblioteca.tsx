@@ -13,6 +13,7 @@ import { NOMBRE_VERSION } from './Lector'
 import { ObraRecibida } from './ObraRecibida'
 import { ObraRepetida } from './ObraRepetida'
 import { cuandoNoHayCuadros, type Recibido } from './recibidos'
+import { Libres } from './Libres'
 import { Listas } from './Listas'
 import { LogoAnimado } from './LogoAnimado'
 import { sincronizar, useSincro } from './sincro'
@@ -20,10 +21,12 @@ import { simplificar } from './texto'
 
 const EJEMPLO = 'ejemplos/himno-a-la-alegria.musicxml'
 
+/** Lo que se ve en lugar de las obras. */
+export type Pestana = 'listas' | 'libres'
+
 interface Props {
-  /** Se ven las listas en lugar de las obras. */
-  enListas: boolean
-  alCambiar: (enListas: boolean) => void
+  pestana?: Pestana
+  alCambiar: (pestana?: Pestana) => void
   alAbrir: (id: string) => void
   alAbrirLista: (id: string) => void
   /** Lo que mandó otra app y falta agregar. */
@@ -31,7 +34,7 @@ interface Props {
   alTomar: () => void
 }
 
-export function Biblioteca({ enListas, alCambiar, alAbrir, alAbrirLista, recibido, alTomar }: Props) {
+export function Biblioteca({ pestana, alCambiar, alAbrir, alAbrirLista, recibido, alTomar }: Props) {
   const [obras, setObras] = useState<Obra[]>()
   const [busqueda, setBusqueda] = useState('')
   const [ocupada, setOcupada] = useState(false)
@@ -48,9 +51,8 @@ export function Biblioteca({ enListas, alCambiar, alAbrir, alAbrirLista, recibid
   useEffect(() => void recargar(), [ultima])
   useEffect(() => void sincronizar(), [])
 
-  async function sumar(archivos: File[], fallasPrevias: string[] = []) {
-    alCambiar(false)
-    if (!archivos.length) return setFallas(fallasPrevias)
+  /** Agrega y abre. Devuelve lo que salió mal. */
+  async function sumar(archivos: File[], fallasPrevias: string[] = [], ficha?: Pick<Obra, 'titulo' | 'autor'>): Promise<string[]> {
     setOcupada(true)
     setFallas([])
     // En la web, evita que el navegador borre la biblioteca si falta espacio.
@@ -58,14 +60,19 @@ export function Biblioteca({ enListas, alCambiar, alAbrir, alAbrirLista, recibid
     const { abrir, errores } = await agregar(archivos, {
       repetida: (obra, unica) => new Promise((alElegir) => setRepetida({ obra, unica, alElegir })),
       recibida: (compartida, cambios) => new Promise((listo) => setLlegada({ compartida, cambios, alElegir: (a) => { setLlegada(undefined); listo(a) } })),
-    })
+    }, ficha)
     setRepetida(undefined)
     setOcupada(false)
-    setFallas([...fallasPrevias, ...errores])
     if (abrir && !fallasPrevias.length) {
       if ('lista' in abrir) alAbrirLista(abrir.lista)
       else alAbrir(abrir.obra)
     } else await recargar().then(sincronizar)
+    return [...fallasPrevias, ...errores]
+  }
+
+  async function sumarArchivos(archivos: File[], fallasPrevias: string[] = []) {
+    alCambiar()
+    setFallas(archivos.length ? await sumar(archivos, fallasPrevias) : fallasPrevias)
   }
 
   // Lo que mandó otra app. Si hay un cuadro abierto, espera a que se cierre.
@@ -73,13 +80,13 @@ export function Biblioteca({ enListas, alCambiar, alAbrir, alAbrirLista, recibid
     if (!recibido || ocupada) return
     return cuandoNoHayCuadros(() => {
       alTomar()
-      void sumar(recibido.archivos, recibido.fallas)
+      void sumarArchivos(recibido.archivos, recibido.fallas)
     })
   }, [recibido, ocupada])
 
   async function agregarEjemplo() {
     const respuesta = await fetch(EJEMPLO)
-    await sumar([new File([await respuesta.blob()], 'Himno a la alegría.musicxml')])
+    await sumarArchivos([new File([await respuesta.blob()], 'Himno a la alegría.musicxml')])
   }
 
   const buscado = simplificar(busqueda.trim())
@@ -99,7 +106,7 @@ export function Biblioteca({ enListas, alCambiar, alAbrir, alAbrirLista, recibid
             multiple
             disabled={ocupada}
             onChange={(e) => {
-              void sumar([...(e.target.files ?? [])])
+              void sumarArchivos([...(e.target.files ?? [])])
               e.target.value = ''
             }}
           />
@@ -107,13 +114,14 @@ export function Biblioteca({ enListas, alCambiar, alAbrir, alAbrirLista, recibid
       </header>
       <div className="biblioteca">
         {fallas.length > 0 && <ul role="alert">{fallas.map((f) => <li key={f}>{f}</li>)}</ul>}
-        {(!!obras?.length || enListas) && (
+        {(!!obras?.length || pestana) && (
           <div className="fila pestanas" role="group" aria-label="Qué ver">
-            <button aria-pressed={!enListas} onClick={() => alCambiar(false)}>Obras</button>
-            <button aria-pressed={enListas} onClick={() => alCambiar(true)}>Listas</button>
+            <button aria-pressed={!pestana} onClick={() => alCambiar()}>Obras</button>
+            <button aria-pressed={pestana === 'listas'} onClick={() => alCambiar('listas')}>Listas</button>
+            <button aria-pressed={pestana === 'libres'} onClick={() => alCambiar('libres')}>Partituras libres</button>
           </div>
         )}
-        {enListas ? <Listas alAbrir={alAbrirLista} /> : (
+        {pestana === 'libres' ? <Libres ocupada={ocupada} alTraer={(archivo, { titulo, autor }) => sumar([archivo], [], { titulo, autor })} /> : pestana ? <Listas alAbrir={alAbrirLista} /> : (
           <>
             {obras?.length === 0 && (
               <div className="vacia primera">
@@ -121,7 +129,10 @@ export function Biblioteca({ enListas, alCambiar, alAbrir, alAbrirLista, recibid
                 <p>Todavía no hay obras.</p>
                 <p>Tocá <b>Agregar</b> para elegir un PDF, fotos de las hojas o una partitura MusicXML (.musicxml o .mxl).</p>
                 <p>Si elegís varias fotos juntas, quedan como páginas de una misma obra.</p>
-                <button disabled={ocupada} onClick={() => void agregarEjemplo()}>Probar con un ejemplo</button>
+                <div className="fila centrada">
+                  <button disabled={ocupada} onClick={() => void agregarEjemplo()}>Probar con un ejemplo</button>
+                  <button onClick={() => alCambiar('libres')}>Buscar partituras libres</button>
+                </div>
               </div>
             )}
             {obras && (obras.length > 6 || busqueda) && (
