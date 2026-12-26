@@ -14,6 +14,7 @@ import { ObraRecibida } from './ObraRecibida'
 import { ObraRepetida } from './ObraRepetida'
 import { cuandoNoHayCuadros, type Recibido } from './recibidos'
 import { Listas } from './Listas'
+import { LogoAnimado } from './LogoAnimado'
 import { sincronizar, useSincro } from './sincro'
 import { simplificar } from './texto'
 
@@ -115,7 +116,8 @@ export function Biblioteca({ enListas, alCambiar, alAbrir, alAbrirLista, recibid
         {enListas ? <Listas alAbrir={alAbrirLista} /> : (
           <>
             {obras?.length === 0 && (
-              <div className="vacia">
+              <div className="vacia primera">
+                <LogoAnimado />
                 <p>Todavía no hay obras.</p>
                 <p>Tocá <b>Agregar</b> para elegir un PDF, fotos de las hojas o una partitura MusicXML (.musicxml o .mxl).</p>
                 <p>Si elegís varias fotos juntas, quedan como páginas de una misma obra.</p>

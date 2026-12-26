@@ -1,3 +1,15 @@
+// Al pie, las dos claves se unen en el logo. Empieza cuando se lo ve, no antes.
+{
+  const firma = document.getElementById('firma')
+  const { src } = firma
+  firma.removeAttribute('src')
+  new IntersectionObserver(([e], ojo) => {
+    if (!e.isIntersecting) return
+    firma.src = src
+    ojo.disconnect()
+  }, { threshold: 0.7 }).observe(firma)
+}
+
 // La partitura de la portada hace lo que dice el título: se lee, se marca y cambia de tono. Con el botón, además suena.
 {
   const atril = document.getElementById('atril')

@@ -16,8 +16,8 @@ export default defineConfig(({ mode }) => ({
     { name: 'corazon', transformIndexHtml: (html) => html.replace('<!-- corazon.svg -->', () => readFileSync(new URL('src/corazon.svg', import.meta.url), 'utf8').replace(/<mask.*<\/mask>\n/g, '')) },
     { name: 'inicio', transformIndexHtml: () => (mode === 'web' ? PARA_EL_INICIO : []) },
   ],
-  // El instructivo está afuera de la app, en docs.
-  server: { fs: { allow: ['.', '../docs'] } },
+  // El instructivo y el logo animado están afuera de la app.
+  server: { fs: { allow: ['.', '../docs', '../marca'] } },
   worker: { format: 'es' },
   // Una prueba lee los colores de los temas.
   test: { css: { include: /estilo\.css/ } },

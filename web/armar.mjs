@@ -43,6 +43,12 @@ for (const [idioma, propios] of Object.entries(textos)) {
 
 for (const n of ['estilo.css', 'idioma.js', 'portada.js', 'vercel.json']) cpSync(join(web, n), join(sitio, n))
 cpSync(join(web, 'imagenes'), join(sitio, 'imagenes'), { recursive: true })
+// Como imagen, el dibujo no se entera de que alguien pidió menos movimiento: para ese caso va uno quieto.
+const logo = readFileSync(join(raiz, 'marca/logo-animado-claro.svg'), 'utf8')
+const quieto = logo.replace('@media (prefers-reduced-motion: reduce)', '@media all')
+if (quieto === logo) throw new Error('No se encontró cómo dejar quieto el logo')
+writeFileSync(join(sitio, 'imagenes/logo-animado.svg'), logo)
+writeFileSync(join(sitio, 'imagenes/logo-quieto.svg'), quieto)
 for (const n of ['pdf-anotado', 'tono-y-partes', 'escuchar', 'partichella-lista']) cpSync(join(raiz, 'docs/capturas', `${n}.png`), join(sitio, 'imagenes', `${n}.png`))
 for (const peso of [400, 700]) cpSync(join(app, `node_modules/@fontsource/tinos/files/tinos-latin-${peso}-normal.woff2`), join(sitio, `imagenes/tinos-${peso}.woff2`))
 cpSync(join(app, 'public/icono.svg'), join(sitio, 'icono.svg'))

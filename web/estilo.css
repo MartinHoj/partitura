@@ -112,9 +112,14 @@ ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
 .cuenta { background: var(--panel); }
 .cuenta h2 { font-size: clamp(26px, 2.8vw, 34px); }
 .cuenta .lados { margin-top: 24px; }
-footer { font-size: 15px; color: var(--tenue); }
-footer div { display: flex; flex-wrap: wrap; gap: 10px; }
+footer { font-size: 15px; background: var(--azul); color: #e4eaf5; }
+footer.band { padding-block: clamp(20px, 3vw, 36px); }
+.cierre { display: flex; align-items: center; justify-content: center; gap: clamp(20px, 5vw, 72px); }
+.cierre picture { flex: none; }
+.cierre img { display: block; width: 270px; height: 270px; }
+.enlaces { display: flex; flex-wrap: wrap; gap: 10px; }
 footer p { margin-top: 18px; }
+footer .b:focus-visible { outline-color: var(--marca); }
 
 @media (max-width: 760px) {
   .dos, .usos, .lados { grid-template-columns: minmax(0, 1fr); }
@@ -127,6 +132,8 @@ footer p { margin-top: 18px; }
   .ancha { display: none; }
   .angosta { display: block; }
   .mandos p { margin-left: 0; flex-basis: 100%; justify-content: space-between; order: -1; }
+  .cierre { flex-direction: column; gap: 0; }
+  .cierre > div { width: 100%; padding-bottom: 12px; }
   footer .b { flex: 1 1 100%; }
 }
 @media (max-width: 420px) { nav { gap: 8px; } nav b { font-size: 21px; } nav .b { padding-inline: 12px; font-size: 14px; } }

@@ -99,6 +99,9 @@ p { margin: 0; }
 .biblioteca > * { max-width: 760px; margin-inline: auto; }
 .biblioteca > ul[role='alert'] { padding: 0 0 10px; list-style: none; overflow-wrap: anywhere; }
 .vacia { display: grid; justify-items: center; gap: 12px; padding: 18vh 16px 0; text-align: center; }
+.vacia.primera { padding-top: 5vh; }
+.logoAnimado { width: min(300px, 78vw, 44vh); aspect-ratio: 172 / 144; }
+.puerta .logoAnimado { width: min(230px, 40vh); }
 input[type='search'], form input:not([type='file']), .datosDeLista input, .nombres input {
   display: block; width: 100%; min-height: 44px; padding: 0 12px; font: inherit; color: inherit;
   background: var(--control); border: 1px solid var(--borde); border-radius: 8px;

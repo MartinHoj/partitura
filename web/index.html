@@ -100,8 +100,13 @@
 </main>
 
 <footer class="band">
-  <div><a class="b chico contorno" href="https://github.com/MartinHoj/partitura/blob/main/docs/instructivo.md">{{instructivo}}</a><a class="b chico contorno" href="https://github.com/MartinHoj/partitura">{{codigo}}</a><a class="b chico contorno" href="licencias.html">{{licencias}}</a></div>
-  <p>{{libre}}</p>
+  <div class="cierre">
+    <picture><source media="(prefers-reduced-motion: reduce)" srcset="{{raiz}}imagenes/logo-quieto.svg"><img id="firma" src="{{raiz}}imagenes/logo-animado.svg" width="200" height="200" loading="lazy" alt=""></picture>
+    <div>
+      <div class="enlaces"><a class="b chico borde" href="https://github.com/MartinHoj/partitura/blob/main/docs/instructivo.md">{{instructivo}}</a><a class="b chico borde" href="https://github.com/MartinHoj/partitura">{{codigo}}</a><a class="b chico borde" href="licencias.html">{{licencias}}</a></div>
+      <p>{{libre}}</p>
+    </div>
+  </div>
 </footer>
 </body>
 </html>

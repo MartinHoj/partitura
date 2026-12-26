@@ -3,6 +3,7 @@ import { Cargando } from './Cargando'
 import { convertir } from './conversion'
 import { irAGoogle, olvidarCredencial, type Vuelta } from './ingresoWeb'
 import { guardarParaSinInternet } from './instalar'
+import { LogoAnimado } from './LogoAnimado'
 import { activar, cambiarLlave, estaActiva, haySincro, pedirLlave, Rechazo, sigueAutorizada } from './sincro'
 import { desdeElInicio, enIPhone, guardarIngreso, leerIngreso } from './web'
 
@@ -73,7 +74,7 @@ export function Puerta({ vuelta, children }: { vuelta?: Vuelta; children: ReactN
   return (
     <div className="puerta">
       <main>
-        <img src="icono.svg" alt="" width="84" height="84" />
+        {paso === 'afuera' ? <LogoAnimado /> : <img src="icono.svg" alt="" width="84" height="84" />}
         {paso === 'inicio' ? (
           <>
             <h1>Primero, agregala al inicio</h1>
