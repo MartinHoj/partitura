@@ -69,6 +69,8 @@ Si ya tenías ese mismo archivo, la app te avisa. **Abrir la que tengo** abre la
 
 ### Buscar partituras libres
 
+<img src="capturas/partituras-libres.png" width="300" alt="La pestaña Partituras libres, con las canciones de Schubert"> <img src="capturas/partitura-libre.png" width="300" alt="Una canción recién agregada, abierta como partitura digital">
+
 La app trae un catálogo con más de 1.400 canciones de dominio público, que se pueden usar sin pedir permiso. Casi todas son para voz y piano: Schubert, Schumann, Brahms, Fauré y muchos más.
 
 1. En la biblioteca, tocá **Partituras libres**.
