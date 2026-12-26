@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { grabarPortada } from './portada.mjs'
 
 const web = fileURLToPath(new URL('.', import.meta.url))
 const raiz = join(web, '..')
@@ -18,10 +19,32 @@ for (const n of readdirSync(sitio)) if (n !== '.vercel') rmSync(join(sitio, n), 
 correr('scripts/recursos.mjs')
 correr('node_modules/vite/bin/vite.js', 'build', '--mode', 'web', '--base', './', '--outDir', join(sitio, 'app'), '--emptyOutDir')
 
-for (const n of ['index.html', 'licencias.html', 'estilo.css', 'vercel.json']) cpSync(join(web, n), join(sitio, n))
+// Cada página sale en español en la raíz y en inglés en /en. Si a un idioma le falta un texto, o le sobra, no se arma.
+const { ancha, angosta } = await grabarPortada(app)
+const textos = Object.fromEntries(['es', 'en'].map((i) => [i, JSON.parse(readFileSync(join(web, 'textos', `${i}.json`), 'utf8'))]))
+const usados = new Set()
+for (const [idioma, propios] of Object.entries(textos)) {
+  const es = idioma === 'es'
+  const todos = {
+    ...propios, idioma, otro: es ? 'en' : 'es', raiz: es ? '' : '../', otraPagina: es ? 'en/' : '../',
+    direccion: `https://mipartitura.vercel.app/${es ? '' : 'en/'}`, partituraAncha: ancha, partituraAngosta: angosta,
+  }
+  mkdirSync(join(sitio, es ? '.' : 'en'), { recursive: true })
+  for (const n of ['index.html', 'licencias.html']) {
+    writeFileSync(join(sitio, es ? '.' : 'en', n), readFileSync(join(web, n), 'utf8').replace(/\{\{(\w+)\}\}/g, (_, clave) => {
+      if (!(clave in todos)) throw new Error(`Falta "${clave}" en textos/${idioma}.json`)
+      usados.add(clave)
+      return todos[clave]
+    }))
+  }
+  const sobran = Object.keys(propios).filter((clave) => !usados.has(clave))
+  if (sobran.length) throw new Error(`Sobran en textos/${idioma}.json: ${sobran.join(', ')}`)
+}
+
+for (const n of ['estilo.css', 'idioma.js', 'portada.js', 'vercel.json']) cpSync(join(web, n), join(sitio, n))
 cpSync(join(web, 'imagenes'), join(sitio, 'imagenes'), { recursive: true })
 for (const n of ['pdf-anotado', 'tono-y-partes', 'escuchar', 'partichella-lista']) cpSync(join(raiz, 'docs/capturas', `${n}.png`), join(sitio, 'imagenes', `${n}.png`))
-cpSync(join(app, 'node_modules/@fontsource/tinos/files/tinos-latin-700-normal.woff2'), join(sitio, 'imagenes/tinos-700.woff2'))
+for (const peso of [400, 700]) cpSync(join(app, `node_modules/@fontsource/tinos/files/tinos-latin-${peso}-normal.woff2`), join(sitio, `imagenes/tinos-${peso}.woff2`))
 cpSync(join(app, 'public/icono.svg'), join(sitio, 'icono.svg'))
 for (const n of ['icono-192.png', 'icono-512.png', 'icono-lleno.png', 'icono-iphone.png']) cpSync(join(web, 'iconos', n), join(sitio, 'app', n))
 cpSync(join(web, 'manifest.webmanifest'), join(sitio, 'app/manifest.webmanifest'))

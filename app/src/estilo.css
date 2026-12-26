@@ -92,9 +92,8 @@ p { margin: 0; }
 }
 .puerta > main > p { padding: 0; }
 .puerta h1 { font-size: 25px; line-height: 1.2; white-space: normal; text-wrap: balance; }
-.puerta button { width: 100%; min-height: 50px; font-weight: 600; }
+.puerta :is(button, .boton) { width: 100%; min-height: 50px; font-weight: 600; text-decoration: none; }
 .puerta ol { display: grid; gap: 8px; margin: 0; padding-left: 24px; text-align: left; }
-.puerta a { padding: 8px; color: var(--titulo); }
 
 .biblioteca { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; }
 .biblioteca > * { max-width: 760px; margin-inline: auto; }

@@ -1,87 +1,107 @@
 <!doctype html>
-<html lang="es">
+<html lang="{{idioma}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Partitura: leer y anotar partituras de canto</title>
-<meta name="description" content="App gratuita para leer, anotar, transponer y escuchar partituras de canto, en la tablet, el teléfono o la computadora.">
+<script src="{{raiz}}idioma.js"></script>
+<title>{{titulo}}</title>
+<meta name="description" content="{{descripcion}}">
 <meta name="theme-color" content="#27406b">
-<link rel="canonical" href="https://mipartitura.vercel.app/">
+<link rel="canonical" href="{{direccion}}">
+<link rel="alternate" hreflang="es" href="https://mipartitura.vercel.app/">
+<link rel="alternate" hreflang="en" href="https://mipartitura.vercel.app/en/">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="es_AR">
-<meta property="og:url" content="https://mipartitura.vercel.app/">
+<meta property="og:locale" content="{{local}}">
+<meta property="og:url" content="{{direccion}}">
 <meta property="og:title" content="Partitura">
-<meta property="og:description" content="Leé, marcá y cambiá de tono tus partituras de canto.">
-<meta property="og:image" content="https://mipartitura.vercel.app/imagenes/vista.jpg">
+<meta property="og:description" content="{{resumen}}">
+<meta property="og:image" content="https://mipartitura.vercel.app/imagenes/{{vista}}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="icono.svg">
-<link rel="apple-touch-icon" href="app/icono-iphone.png">
-<link rel="stylesheet" href="estilo.css">
+<link rel="icon" type="image/svg+xml" href="{{raiz}}icono.svg">
+<link rel="apple-touch-icon" href="{{raiz}}app/icono-iphone.png">
+<link rel="stylesheet" href="{{raiz}}estilo.css">
+<script src="{{raiz}}portada.js" defer></script>
 </head>
 <body>
 <header class="band tapa">
-  <nav><img src="icono.svg" alt=""><b>Partitura</b><a class="ocultar" href="#que-hace">Qué hace</a><a class="ocultar" href="#como-tenerla">Cómo tenerla</a><a href="app/">Entrar</a></nav>
-  <div class="pautas" aria-hidden="true"></div>
+  <nav>
+    <img src="{{raiz}}icono.svg" alt=""><b>Partitura</b>
+    <a class="b chico tenue ocultar" href="#que-hace">{{queHace}}</a>
+    <a class="b chico tenue ocultar" href="#como-tenerla">{{comoTenerla}}</a>
+    <a class="b chico borde" href="{{otraPagina}}" hreflang="{{otro}}" lang="{{otro}}" data-idioma="{{otro}}" title="{{otroIdiomaAviso}}">{{otroIdioma}}</a>
+    <a class="b chico lleno" href="{{raiz}}app/">{{entrar}}</a>
+  </nav>
   <div class="dos">
     <div class="dice">
-      <h1>Leé, marcá y cambiá de tono tus partituras de canto</h1>
-      <p>Una app gratuita para cantantes y coros. Abre tus PDF, los convierte en partituras digitales y te ayuda a estudiar tu voz.</p>
-      <div class="acciones"><a class="b lleno" href="app/">Entrar</a><a class="b borde" href="#como-tenerla">Cómo tenerla</a></div>
+      <h1>{{lema}}</h1>
+      <p>{{bajada}}</p>
+      <div class="acciones"><a class="b lleno" href="{{raiz}}app/">{{entrar}}</a><a class="b borde" href="#como-tenerla">{{comoTenerla}}</a></div>
     </div>
-    <div class="tablet"><img src="imagenes/pdf-anotado.png" width="600" height="1005" alt="Una partitura en la app, con la letra resaltada, una respiración y una nota escrita"></div>
+    <div class="tablet"><img src="{{raiz}}imagenes/pdf-anotado.png" width="600" height="1005" alt="{{fotoPortada}}"></div>
+  </div>
+  <div class="atril marcado" id="atril" data-piano="{{raiz}}app/piano/">
+    <div role="img" aria-label="{{animacion}}">
+      <div class="musica ancha">{{partituraAncha}}</div>
+      <div class="musica angosta">{{partituraAngosta}}</div>
+    </div>
+    <div class="mandos">
+      <button class="b chico borde" id="oir" data-si="{{callar}}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tocar" d="M9 3.5 20 1.5v14.5a3.3 2.7 0 1 1-2-2.5V6.3l-7 1.300v10.900a3.3 2.7 0 1 1-2-2.5z"/><path class="parar" d="M6 6h12v12H6z"/></svg><span>{{oir}}</span></button>
+      <button class="b chico borde redondo" id="mover" aria-label="{{pausar}}" data-si="{{seguir}}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="parar" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="tocar" d="M7 4.5v15l12-7.5z"/></svg></button>
+      <p><i>{{obra}}</i><span class="tono"><span>{{tonoOriginal}}</span><span>{{tonoArriba}}</span></span></p>
+    </div>
   </div>
 </header>
 
 <main>
 <section class="band" id="que-hace">
-  <h2>Lo que más se usa en un ensayo</h2>
+  <h2>{{usos}}</h2>
   <div class="usos">
-    <figure><img style="object-position:0 23%" src="imagenes/pdf-anotado.png" width="600" height="1005" alt="Letra resaltada y un círculo sobre dos notas"><figcaption><h3>Anotar con el dedo</h3>Resaltador, lápiz, texto y símbolos musicales, sobre el mismo PDF.</figcaption></figure>
-    <figure><img style="object-position:0 22%" src="imagenes/tono-y-partes.png" width="600" height="1005" loading="lazy" alt="Botones para subir o bajar toda la obra o una sola parte"><figcaption><h3>Cambiar de tono</h3>Toda la obra o una sola parte, por semitonos o por octavas. También sugiere el tono más cómodo para tu voz.</figcaption></figure>
-    <figure><img style="object-position:0 22%" src="imagenes/escuchar.png" width="600" height="1005" loading="lazy" alt="La partitura sonando, con el compás señalado"><figcaption><h3>Escuchar y repetir</h3>Suena con piano, a la velocidad que elijas. Podés repetir un tramo y subir el volumen de tu voz.</figcaption></figure>
-    <figure><img style="object-position:0 24%" src="imagenes/partichella-lista.png" width="600" height="1005" loading="lazy" alt="La parte de tenor sola"><figcaption><h3>Separar tu parte</h3>Saca la partichella de una voz del coro, para guardarla, corregirla o imprimirla.</figcaption></figure>
+    <figure><img style="object-position:0 23%" src="{{raiz}}imagenes/pdf-anotado.png" width="600" height="1005" alt="{{uso1Foto}}"><figcaption><h3>{{uso1}}</h3>{{uso1Texto}}</figcaption></figure>
+    <figure><img style="object-position:0 22%" src="{{raiz}}imagenes/tono-y-partes.png" width="600" height="1005" loading="lazy" alt="{{uso2Foto}}"><figcaption><h3>{{uso2}}</h3>{{uso2Texto}}</figcaption></figure>
+    <figure><img style="object-position:0 22%" src="{{raiz}}imagenes/escuchar.png" width="600" height="1005" loading="lazy" alt="{{uso3Foto}}"><figcaption><h3>{{uso3}}</h3>{{uso3Texto}}</figcaption></figure>
+    <figure><img style="object-position:0 24%" src="{{raiz}}imagenes/partichella-lista.png" width="600" height="1005" loading="lazy" alt="{{uso4Foto}}"><figcaption><h3>{{uso4}}</h3>{{uso4Texto}}</figcaption></figure>
   </div>
 </section>
 
 <section class="band mas">
-  <h2>También sirve para</h2>
+  <h2>{{mas}}</h2>
   <ul>
-    <li>Convertir un PDF o una foto en partitura digital</li>
-    <li>Dar la nota con la que entra tu voz</li>
-    <li>Grabarte y repasar la afinación</li>
-    <li>Armar listas para ensayos y conciertos</li>
-    <li>Ocultar el piano o los compases que no cantás</li>
-    <li>Leer sin internet, con fondo claro, sepia u oscuro</li>
-    <li>Compartir una obra ya corregida con el coro</li>
-    <li>Ver las mismas obras en todos tus dispositivos</li>
+    <li>{{mas1}}</li>
+    <li>{{mas2}}</li>
+    <li>{{mas3}}</li>
+    <li>{{mas4}}</li>
+    <li>{{mas5}}</li>
+    <li>{{mas6}}</li>
+    <li>{{mas7}}</li>
+    <li>{{mas8}}</li>
   </ul>
 </section>
 
 <section class="band" id="como-tenerla">
-  <h2>Cómo tenerla</h2>
+  <h2>{{comoTenerla}}</h2>
   <div class="lados">
-    <div><h3>iPhone o iPad</h3>
-      <ol><li>Tocá <b>Entrar</b> desde Safari.</li><li>Tocá Compartir y elegí Agregar a inicio.</li><li>Abrí Partitura desde su ícono e ingresá con tu cuenta de Google.</li></ol></div>
-    <div><h3>Android o computadora</h3>
-      <ol><li>Tocá <b>Entrar</b> e ingresá con tu cuenta de Google.</li><li>En Ajustes, tocá Agregar al inicio.</li><li>Abrila desde su ícono y agregá tu primera partitura.</li></ol></div>
+    <div><h3>{{iphone}}</h3>
+      <ol><li>{{iphone1}}</li><li>{{iphone2}}</li><li>{{iphone3}}</li></ol></div>
+    <div><h3>{{resto}}</h3>
+      <ol><li>{{resto1}}</li><li>{{resto2}}</li><li>{{resto3}}</li></ol></div>
   </div>
-  <p class="pie"><a class="b azul" href="app/">Entrar a Partitura</a></p>
+  <p class="pie"><a class="b fuerte" href="{{raiz}}app/">{{entrarAPartitura}}</a></p>
 </section>
 
 <section class="band cuenta">
-  <h2>El ingreso es solo para cuentas autorizadas</h2>
+  <h2>{{cuenta}}</h2>
   <div class="lados">
-    <p>Convertir partituras usa servidores gratuitos con un cupo por mes. Por eso, por ahora entran solo las personas invitadas.</p>
-    <p>Tus partituras quedan en tu dispositivo. Se suben solo si pedís convertirlas o usás la copia en línea. De tu cuenta de Google se usa el correo, para ver si está autorizado. No se guarda: queda solo una huella para reconocerlo.</p>
+    <p>{{cuenta1}}</p>
+    <p>{{cuenta2}}</p>
   </div>
 </section>
 </main>
 
 <footer class="band">
-  <div><a href="https://github.com/MartinHoj/partitura/blob/main/docs/instructivo.md">Instructivo</a><a href="https://github.com/MartinHoj/partitura">Código en GitHub</a><a href="licencias.html">Licencias</a></div>
-  <p>Partitura es software libre, con licencia AGPL 3.0.</p>
+  <div><a class="b chico contorno" href="https://github.com/MartinHoj/partitura/blob/main/docs/instructivo.md">{{instructivo}}</a><a class="b chico contorno" href="https://github.com/MartinHoj/partitura">{{codigo}}</a><a class="b chico contorno" href="licencias.html">{{licencias}}</a></div>
+  <p>{{libre}}</p>
 </footer>
 </body>
 </html>

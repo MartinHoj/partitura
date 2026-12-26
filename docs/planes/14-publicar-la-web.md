@@ -1,6 +1,6 @@
 # 14. Publicar la web
 
-**Publicada en [mipartitura.vercel.app](https://mipartitura.vercel.app) el 26 de diciembre de 2026.** Falta autorizar esa dirección en Google Cloud, para poder ingresar, y la descarga para Android, que espera una firma propia.
+**Publicada en [mipartitura.vercel.app](https://mipartitura.vercel.app) el 26 de diciembre de 2026.** Google ya acepta esa dirección. Falta probar un ingreso real y una conversión desde la web, y la descarga para Android, que espera una firma propia.
 
 **Tamaño:** mediano a grande · **Depende de:** el plan 9 (compartir) y una firma propia para el instalador
 
@@ -16,7 +16,8 @@ Quien entra tiene las mismas funciones que en la tablet, también convertir y la
 
 ## Cómo funciona
 
-- **La página de entrada** está en `web/` y es liviana: quien solo mira no baja la app.
+- **La página de entrada** está en `web/` y es liviana: quien solo mira no baja la app. Está en español y en inglés, según el idioma del navegador, y los textos están en `web/textos/`. La app sigue en español.
+- **La partitura de la portada** la graba el motor de la app al armar la web (`web/portada.mjs`). `web/portada.js` la anima.
 - **La app** está en `/app/` y se abre recién después de ingresar. El servidor comprueba el correo contra la lista y da una llave que dura 90 días y se renueva sola. Cada vez que se abre con internet, pregunta si el permiso sigue. Con una obra abierta no interrumpe.
 - **El ingreso va a Google y vuelve a la misma página.** El de Android abre otra ventana, y desde el ícono de inicio de un iPhone esa ventana no puede responder. Si hace falta ingresar para convertir, la conversión sigue sola al volver.
 - **Cada cuenta tiene su biblioteca.** Dos personas pueden usar el mismo navegador. Al salir, las obras quedan guardadas para cuando esa cuenta vuelva.

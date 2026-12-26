@@ -98,7 +98,7 @@ export function Puerta({ vuelta, children }: { vuelta?: Vuelta; children: ReactN
             <h1>Entrar a Partitura</h1>
             {aviso ? <p role="alert">{aviso}</p> : <p>Usá la cuenta de Google que te autorizaron.</p>}
             <button className="principal" onClick={() => void irAGoogle().catch((e: unknown) => setAviso(explicar(e)))}>Continuar con Google</button>
-            <a href="../">Qué es Partitura</a>
+            <a className="boton" href="../">Qué es Partitura</a>
           </>
         )}
       </main>
